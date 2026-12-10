@@ -4,7 +4,7 @@ import type { JsonValue } from '../types/generation'
 import { ApiError } from './api-error'
 import { record, string, uuid } from './generation'
 
-export const comparisonTypes: Record<ComparisonType, string> = { universal_vs_personalized: 'Универсальный и персонализированный', cultural_context: 'Культурный контекст' }
+export const comparisonTypes: Record<ComparisonType, string> = { universal_vs_personalized: 'Адаптация под класс', cultural_context: 'Культурный контекст' }
 export function comparisonsTestBackend(origin: string): boolean { try { const url = new URL(origin); return url.origin === 'http://localhost:8001' && !url.username && !url.password } catch { return false } }
 export function comparisonType(value: unknown): ComparisonType { if (value !== 'universal_vs_personalized' && value !== 'cultural_context') throw new Error('Неизвестный тип сравнения.'); return value }
 function choice(value: unknown): VariantKey | null { if (value === null || value === 'A' || value === 'B') return value; throw new Error('Неизвестный вариант сравнения.') }

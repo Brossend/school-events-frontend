@@ -15,7 +15,7 @@ import UiCard from '../app/components/ui/UiCard.vue'
 import UiState from '../app/components/ui/UiState.vue'
 
 const id = '019a0000-0000-7000-8000-000000000003'
-const global = { components: { UiField, UiSelect, UiTextarea, UiButton, UiAlert, UiBadge, UiCard, UiState }, stubs: { NuxtLink: { props: ['to'], template: '<a :href="to"><slot/></a>' }, PilotMetrics: { template: '<div>Метрики сервера</div>' }, UiModal: { props: ['modelValue','title'], template: '<section v-if="modelValue" role="dialog"><h2>{{title}}</h2><slot/></section>' } } }
+const global = { components: { UiField, UiSelect, UiTextarea, UiButton, UiAlert, UiBadge, UiCard, UiState }, stubs: { ResearchNavigation: true, NuxtLink: { props: ['to'], template: '<a :href="to"><slot/></a>' }, PilotMetrics: { template: '<div>Метрики сервера</div>' }, UiModal: { props: ['modelValue','title'], template: '<section v-if="modelValue" role="dialog"><h2>{{title}}</h2><slot/></section>' } } }
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks() })
 function deferred<T>() { let resolve!: (value: T) => void; const promise = new Promise<T>(r => { resolve = r }); return { promise, resolve } }
 describe('FE010 uncertain writes and context cancellation', () => {
@@ -92,27 +92,27 @@ describe('FE010 invitation UI secrecy and RBAC', () => {
     const{api}=admin(),reply=deferred<{id:string;anonymous_code:string;invite_token:string;expires_at:string;notice:string}>()
     if(kind==='create')api.create.mockImplementation(()=>reply.promise)
     else { api.participants.mockResolvedValue([{id,anonymous_code:'TEST-01',is_submitted:false,is_revoked:false,is_synthetic:true,subject_area:'История',teaching_experience_years:1,expires_at:'2026-11-01'}] as never);api.reissue.mockImplementation(()=>reply.promise) }
-    const w=mount(PilotWorkspace,{global});await flushPromises();await w.findAll('button').find(b=>b.text()==='Приглашения педагогов')!.trigger('click')
-    if(kind==='create'){const inputs=w.findAll('input');await inputs[0]!.setValue('История');await inputs[1]!.setValue('10');await w.get('form').trigger('submit')}
-    else await w.findAll('button').find(b=>b.text()==='Перевыпустить')!.trigger('click')
+    const w=mount(PilotWorkspace,{global});await flushPromises();await w.findAll('button').find(b=>b.text()==='Приглашения')!.trigger('click')
+    if(kind==='create'){await w.findAll('button').find(b=>b.text()==='Пригласить педагога')!.trigger('click');const inputs=w.findAll('input');await inputs[0]!.setValue('История');await inputs[1]!.setValue('10');await w.get('form').trigger('submit')}
+    else await w.findAll('button').find(b=>b.text()==='Обновить код')!.trigger('click')
     await w.findAll('button').find(b=>b.text()==='Подтвердить действие')!.trigger('click');await flushPromises()
-    const results=w.findAll('button').find(b=>b.text()==='Результаты исследования')!;expect(results.attributes('disabled')).toBeDefined();await results.trigger('click')
+    const results=w.findAll('button').find(b=>b.text()==='Результаты опроса')!;expect(results.attributes('disabled')).toBeDefined();await results.trigger('click')
     reply.resolve({id,anonymous_code:'TEST-01',invite_token:'ONE-TIME-TEST-ONLY',expires_at:'2026-11-01',notice:''});await flushPromises();expect(w.text()).toContain('Сохраните приглашение сейчас');expect(w.text()).toContain('ONE-TIME-TEST-ONLY');w.unmount()
   })
   it('clears expert drafts and confirmation when another questionnaire is loaded',async()=>{
     const{api}=admin(),second='019a0000-0000-7000-8000-000000000004';api.response.mockImplementation(async responseId=>({id:responseId,scenario_id:id,is_synthetic:true,prep_time_baseline_minutes:60,prep_time_ai_minutes:30,relative_time_saving_percent:50,manual_edit_percentage:20,cultural_context_used:false,cultural_usefulness_score:null,feedback_text:null}))
-    const w=mount(PilotWorkspace,{global});await flushPromises();await w.findAll('button').find(b=>b.text()==='Экспертная проверка')!.trigger('click');await w.get('input').setValue(id);await w.get('form').trigger('submit');await flushPromises()
+    const w=mount(PilotWorkspace,{global});await flushPromises();await w.findAll('button').find(b=>b.text()==='Проверка анкет')!.trigger('click');await w.get('input').setValue(id);await w.get('form').trigger('submit');await flushPromises()
     await w.get('input[type=number]').setValue('0');await w.get('textarea').setValue('Only belongs to response A');await w.get('select').setValue('audited')
     await w.get('input[type=text]').setValue(second);await w.findAll('form')[0]!.trigger('submit');await flushPromises()
     expect(w.get('input[type=number]').element.value).toBe('');expect(w.get('textarea').element.value).toBe('');expect(w.get('select').element.value).toBe('pending_audit');expect(w.findAll('button').find(b=>b.text()==='Добавить заключение')!.attributes('disabled')).toBeDefined();expect(api.review).not.toHaveBeenCalled();w.unmount()
   })
   it('reveals an API invitation once without persistence and clears it on tenant change', async () => {
     const {auth,api}=admin(),storage=vi.spyOn(Storage.prototype,'setItem'),w=mount(PilotWorkspace,{global});await flushPromises()
-    await w.findAll('button').find(b=>b.text()==='Приглашения педагогов')!.trigger('click'); const inputs=w.findAll('input');await inputs[0]!.setValue('История');await inputs[1]!.setValue('10');await w.get('form').trigger('submit');await w.findAll('button').find(b=>b.text()==='Подтвердить действие')!.trigger('click');await flushPromises()
+    await w.findAll('button').find(b=>b.text()==='Приглашения')!.trigger('click'); await w.findAll('button').find(b=>b.text()==='Пригласить педагога')!.trigger('click'); const inputs=w.findAll('input');await inputs[0]!.setValue('История');await inputs[1]!.setValue('10');await w.get('form').trigger('submit');await w.findAll('button').find(b=>b.text()==='Подтвердить действие')!.trigger('click');await flushPromises()
     expect(api.create).toHaveBeenCalledTimes(1);expect(w.text()).toContain('EPHEMERAL-SECRET-PLACEHOLDER');expect(storage).not.toHaveBeenCalled()
     auth.tenant.school_id='B';await flushPromises();expect(w.text()).not.toContain('EPHEMERAL-SECRET-PLACEHOLDER');w.unmount()
   })
   it('does not fetch participants or expose management for an ordinary teacher', async () => {
-    const {auth,api}=admin();auth.tenant.role='teacher';const w=mount(PilotWorkspace,{global});await flushPromises();expect(api.participants).not.toHaveBeenCalled();expect(w.text()).not.toContain('Приглашения педагогов');expect(w.text()).not.toContain('Экспертная проверка');w.unmount()
+    const {auth,api}=admin();auth.tenant.role='teacher';const w=mount(PilotWorkspace,{global});await flushPromises();expect(api.participants).not.toHaveBeenCalled();expect(w.text()).not.toContain('Приглашения');expect(w.text()).not.toContain('Проверка анкет');w.unmount()
   })
 })

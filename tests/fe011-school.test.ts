@@ -126,7 +126,10 @@ describe('FE011 composable and visible profile', () => {
     const get = vi.fn(async () => profile()), api = { get, update: vi.fn(), permissions: () => schoolPermissions(access({ userId: auth.user.id, schoolRole: auth.tenant.role, schoolId: auth.tenant.school_id, targetId: auth.tenant.school_id })), context: () => JSON.stringify(auth) }
     vi.stubGlobal('useAuthStore', () => auth); vi.stubGlobal('useSchoolProfileApi', () => api); vi.stubGlobal('useRuntimeConfig', () => ({ public: { apiOrigin: 'http://localhost:8001' } }))
     const wrapper = mount(SchoolProfileWorkspace, { global: { stubs: { UiCard: { template: '<section><slot /></section>' }, UiButton: { template: '<button><slot /></button>' }, UiField: { props: ['modelValue', 'disabled', 'label'], template: '<label>{{ label }}<input :value="modelValue" :disabled="disabled"></label>' }, UiTextarea: true, UiAlert: { template: '<div><slot /></div>' }, UiState: true, UiModal: true, NuxtLink: { template: '<a><slot /></a>' } } } })
-    await flushPromises(); expect(wrapper.text()).toContain('Активные педагоги7'); expect(wrapper.text()).toContain('Действующие традиции0'); expect(wrapper.text()).toContain(schoolDate(profile().created_at)); expect(wrapper.text()).not.toContain('Сохранить изменения'); expect(wrapper.findAll('input').every(input => input.attributes('disabled') !== undefined)).toBe(true)
+    await flushPromises(); expect(wrapper.text()).toContain('Активные педагоги7'); expect(wrapper.text()).toContain('Действующие традиции0'); expect(wrapper.text()).toContain(schoolDate(profile().created_at)); expect(wrapper.text()).not.toContain('Сохранить изменения'); expect(wrapper.find('input').exists()).toBe(false)
+    expect(wrapper.text()).toContain('Профиль доступен для просмотра. Изменения может сохранять администратор этой школы или системный администратор.')
+    expect(wrapper.text()).not.toContain('Укажите условия вашей школы')
+    expect(wrapper.text()).not.toContain('Реквизиты и настройки школы')
     const gate = deferred<SchoolProfile>(); get.mockReturnValueOnce(gate.promise); auth.tenant.school_id = other; expect(wrapper.vm).toBeTruthy(); await flushPromises(); expect(wrapper.text()).not.toContain('Активные педагоги7'); wrapper.unmount(); gate.resolve(profile({ id: other })); await flushPromises()
   })
 })

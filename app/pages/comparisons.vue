@@ -2,6 +2,9 @@
 import type { ComparisonType, VariantKey } from '~/types/comparisons'
 import { comparisonStatus, comparisonText, comparisonTypes, comparisonsTestBackend } from '~/utils/comparisons'
 import { createComparisonsController } from '~/utils/comparisons-controller'
+import type { RegistryEntry } from '~/types/registry'
+import { createLatestResource } from '~/utils/latest-resource'
+import { registryDefaults } from '~/utils/registry'
 import { displayDate } from '~/utils/provenance'
 
 definePageMeta({ access: { tenant: true } })
@@ -15,21 +18,259 @@ const canMutate = computed(() => ['teacher', 'school_admin'].includes(api.contex
 const typeOptions = Object.entries(comparisonTypes).map(([value, label]) => ({ value, label }))
 const differences = computed(() => comparison.value ? Object.entries(comparison.value.differences_summary).filter(([, value]) => value && typeof value === 'object' && !Array.isArray(value) && 'variant_a' in value && 'variant_b' in value) : [])
 const differenceLabels: Record<string, string> = { pedagogical_approach: 'Педагогический подход', resource_adaptation: 'Ресурсы и оснащение', roles_differentiation: 'Роли участников', age_customization: 'Возрастная адаптация', regional_component: 'Региональный компонент' }
-watch(() => [JSON.stringify(api.context()), route.query.request], async () => { c.reset(); requestId.value = typeof route.query.request === 'string' ? route.query.request : ''; selected.value = 'A'; await c.refresh(); if (requestId.value) await c.loadRequest(requestId.value) }, { immediate: true, flush: 'sync' })
-watch(requestId, () => { request.value = null })
+const screen = ref<'list' | 'create' | 'detail'>('list')
+const activeId = ref('')
+const selectionToCheck = ref('')
+const contextKey = () => JSON.stringify(api.context())
+const registry = useRegistryApi()
+const search = ref('')
+const scenarioQuery = ref(registryDefaults())
+const scenarios = createLatestResource(signal => registry.list(scenarioQuery.value, signal), contextKey)
+const { data: scenarioPage, pending: scenariosLoading, error: scenariosError } = scenarios
+const readyScenarios = computed(() => scenarioPage.value?.data.filter(entry => entry.current_revision_id) ?? [])
+const sourceTitle = ref('')
+const sourceError = ref('')
+const sourceLoading = ref(false)
+let sourceAbort: AbortController | undefined
+
+function searchScenarios(page = 1) {
+  scenarioQuery.value = { ...registryDefaults(), q: search.value, page }
+  void scenarios.refresh()
+}
+
+async function pickScenario(entry: RegistryEntry) {
+  if (pending.value || sourceLoading.value) return
+  const controller = new AbortController()
+  sourceAbort = controller
+  sourceLoading.value = true
+  sourceError.value = ''
+  try {
+    const source = await registry.detail(entry.id, controller.signal)
+    if (controller.signal.aborted) return
+    if (!source.scenario_request_id || source.is_archived) throw new Error('Не удалось найти условия для этого сценария.')
+    await c.loadRequest(source.scenario_request_id)
+    if (!controller.signal.aborted && request.value) sourceTitle.value = entry.title
+  } catch (cause) {
+    if (!controller.signal.aborted) sourceError.value = cause instanceof Error ? cause.message : 'Сценарий недоступен.'
+  } finally {
+    if (sourceAbort === controller) sourceLoading.value = false
+  }
+}
+
+function cancelSource() {
+  sourceAbort?.abort()
+  sourceAbort = undefined
+  sourceLoading.value = false
+  sourceError.value = ''
+  scenarios.reset()
+}
+
+function start() {
+  error.value = null
+  screen.value = 'create'
+  request.value = null
+  sourceTitle.value = ''
+  search.value = ''
+  searchScenarios()
+}
+
+function showList() {
+  if (pending.value) return
+  cancelSource()
+  confirmation.value = null
+  screen.value = 'list'
+  void c.refresh()
+}
+
+function openComparison(id: string) {
+  screen.value = 'detail'
+  activeId.value = id
+  selected.value = 'A'
+  if (uncertain.value === 'selection' && selectionToCheck.value === id) return c.reconcile()
+  return c.show(id)
+}
+
+async function createComparison() {
+  if (!request.value || pending.value || uncertain.value) return
+  const previous = comparison.value?.id
+  const key = contextKey()
+  await c.create(request.value.id, type.value)
+  if (key !== contextKey() || screen.value !== 'create' || !comparison.value || comparison.value.id === previous) return
+  activeId.value = comparison.value.id
+  selected.value = 'A'
+  screen.value = 'detail'
+}
+
+watch([contextKey, () => route.query.request], async ([, id], _, onCleanup) => {
+  let current = true
+  onCleanup(() => { current = false })
+  cancelSource()
+  c.reset()
+  activeId.value = ''
+  selectionToCheck.value = ''
+  selected.value = 'A'
+  sourceTitle.value = ''
+  search.value = ''
+  requestId.value = typeof id === 'string' ? id : ''
+  screen.value = requestId.value && canMutate.value ? 'create' : 'list'
+  if (screen.value === 'list') {
+    await c.refresh()
+  } else {
+    await c.loadRequest(requestId.value)
+    if (current && !request.value) searchScenarios()
+  }
+}, { immediate: true, flush: 'sync' })
 let pollTimer: ReturnType<typeof setInterval> | undefined
-onMounted(() => { pollTimer = setInterval(() => { if (comparison.value?.status === 'pending' && !pending.value && !error.value) void c.reconcile() }, 3000) })
-onBeforeUnmount(() => { if (pollTimer) clearInterval(pollTimer); c.reset() })
+onMounted(() => { pollTimer = setInterval(() => { if (screen.value === 'detail' && comparison.value?.status === 'pending' && !pending.value && !error.value) void c.reconcile() }, 3000) })
+onBeforeUnmount(() => { if (pollTimer) clearInterval(pollTimer); cancelSource(); c.reset() })
+function confirmSelection() {
+  selectionToCheck.value = comparison.value?.id ?? ''
+  return c.confirm()
+}
 function choose(key: VariantKey) { selected.value = key; document.getElementById('comparison-selection')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }
 </script>
 <template>
   <div class="comparisons-page fe010 fe010-page">
-    <header class="fe010-heading"><p class="fe010-eyebrow">Сравнение / {{ comparison ? comparisonTypes[comparison.comparison_type] : 'A/B-сценарии' }}</p><h1>{{ comparison?.comparison_type === 'cultural_context' ? 'Культурная часть без стереотипов' : 'Один повод — два разных сценария' }}</h1><p>Сравните сохранённые документы и выберите подходящий вариант для своих условий.</p></header>
-    <UiAlert v-if="testBackend" tone="warning">Изолированный тестовый контур localhost:8001. Новые сравнения автоматически помечаются как синтетические.</UiAlert>
-    <UiAlert v-if="error" tone="error">{{ error.message }}<UiButton variant="secondary" :disabled="!!pending" @click="c.reconcile">Повторить чтение</UiButton></UiAlert>
-    <section class="ui-card comparison-create"><h2>Создать сравнение</h2><p>Откройте готовый сценарий и нажмите «Сравнить подходы». Здесь можно сопоставить два варианта и сохранить свой выбор.</p><NuxtLink to="/events">Выбрать сценарий</NuxtLink><details v-if="api.context().role === 'school_admin'"><summary>Открыть по служебному коду</summary><form class="comparison-form" @submit.prevent="c.loadRequest(requestId.trim())"><UiField v-model="requestId" label="Служебный код условий мероприятия" autocomplete="off" :disabled="!!pending" required /><UiButton type="submit" variant="secondary" :loading="pending === 'request'" :disabled="!!pending">Загрузить запрос</UiButton></form></details><template v-if="request"><ScenarioRequestDetails :request="request" /><div class="comparison-form"><UiSelect v-model="type" label="Что сравниваем" :options="typeOptions" :disabled="!!pending" /><UiButton :loading="pending === 'create'" :disabled="!!pending || !!uncertain || !canMutate" @click="c.create(request.id, type)">Создать пару сценариев</UiButton></div></template><p v-if="!canMutate" class="muted">Для создания и выбора требуется школьная роль педагога или администратора.</p><UiAlert v-if="uncertain === 'create'" tone="warning">Результат создания неизвестен. Проверьте историю: сравнение могло сохраниться, даже если ответ не получен. Сверьте историю перед новым созданием.<div class="comparison-actions"><UiButton variant="secondary" :disabled="!!pending" @click="c.refresh">Перечитать историю</UiButton><UiButton v-if="history.length" variant="secondary" :disabled="!!pending" @click="c.acknowledgeNewCreate">Историю проверил — разрешить новое создание</UiButton></div></UiAlert></section>
-    <UiState v-if="pending === 'comparison' || pending === 'create'" kind="loading" title="Подготавливаем сравнение" description="Получаем фактическое состояние и сохранённые варианты A/B." />
-    <template v-if="comparison"><div class="row comparison-state-heading"><h2>Варианты одного события</h2><UiBadge>{{ comparisonStatus(comparison.status) }}</UiBadge><UiBadge v-if="comparison.is_synthetic">Синтетические данные</UiBadge><UiButton variant="secondary" :disabled="!!pending" @click="c.show(comparison.id)">Обновить пару</UiButton></div><UiState v-if="comparison.status === 'pending'" kind="loading" title="Подготавливаем два варианта" description="Сравнение выполняется в очереди. Статус обновляется автоматически; повторно создавать пару не нужно." /><UiState v-else-if="comparison.status === 'failed'" kind="error" title="Сравнение не создано" description="Не удалось подготовить два проверенных варианта. Платные запросы автоматически не повторяются. Можно создать новую пару из сохранённого запроса." /><template v-else><ScenarioQualityNotice :review="comparison.quality_review?.B" /><div class="comparison-grid"><ComparisonVariantCard v-for="variant in variantData?.variants ?? comparison.variants" :key="`${comparison.id}:${variant.variant_key}`" :variant="variant" :type="comparison.comparison_type" :selected="comparison.selected_variant === variant.variant_key" :selectable="canMutate && comparison.status === 'completed' && !comparison.selected_variant && !uncertain" :pending="!!pending" @choose="choose(variant.variant_key)" /></div></template><section v-if="differences.length" class="comparison-differences ui-card"><h2>Педагогические отличия сохранённой пары</h2><UiAlert v-if="comparison.comparison_type === 'cultural_context' && !comparison.is_cultural_available" tone="warning">Описание B относится к сохранённому снимку. Сейчас сервер не допускает этот вариант; выбрать его нельзя. Перепроверьте актуальные доказательства.</UiAlert><dl><template v-for="[key, value] in differences" :key="key"><dt>{{ differenceLabels[key] ?? key }}</dt><dd v-if="value && typeof value === 'object' && !Array.isArray(value)"><p><strong>A:</strong> {{ comparisonText(value.variant_a) }}</p><p><strong>B:</strong> {{ comparisonText(value.variant_b) }}</p></dd></template></dl></section><UiAlert tone="warning">Каждый конкретный культурный факт требует проверки источника. Доступность варианта и выбор педагога не подтверждают достоверность культурных утверждений.</UiAlert><ComparisonSelection v-if="canMutate || comparison.selected_variant" id="comparison-selection" v-model:selected="selected" :comparison="comparison" :pending="!!pending" :confirmation="confirmation" :uncertain="uncertain === 'selection'" @prepare="c.prepare" @confirm="c.confirm" @cancel="confirmation = null" @reconcile="c.reconcile" /></template>
-    <section class="comparison-history"><div class="row"><h2>История сравнений</h2><UiButton variant="secondary" :disabled="!!pending" @click="c.refresh">Обновить историю</UiButton></div><UiState v-if="pending === 'history'" kind="loading" title="Загружаем историю" /><UiState v-else-if="!history.length && !error" kind="empty" title="Сравнений пока нет" description="Создайте пару из сохранённого запроса сценария." /><ul v-else class="comparison-history__list"><li v-for="item in history" :key="item.id" class="ui-card"><h3>{{ comparisonTypes[item.comparison_type] }}</h3><p>{{ displayDate(item.created_at) }} · {{ comparisonStatus(item.status) }}</p><p>{{ item.selected_variant ? `Выбран вариант ${item.selected_variant}` : 'Выбор ещё не зафиксирован' }}</p><p v-if="item.selection_reason">{{ item.selection_reason }}</p><UiButton variant="secondary" :disabled="!!pending" @click="c.show(item.id)">Открыть сравнение</UiButton></li></ul></section>
+    <ResearchNavigation />
+    <div v-if="screen !== 'list'">
+      <UiButton variant="secondary" :disabled="!!pending" @click="showList">К списку сравнений</UiButton>
+    </div>
+    <header class="research-heading">
+      <div class="fe010-heading">
+        <h1>{{ screen === 'create' ? 'Новое сравнение' : screen === 'detail' && comparison ? comparisonTypes[comparison.comparison_type] : 'Сравнение сценариев' }}</h1>
+        <p v-if="screen === 'list'">Сравните два варианта одного мероприятия.</p>
+      </div>
+      <UiButton v-if="screen === 'list' && canMutate" :disabled="!!pending || uncertain === 'selection'" @click="start">Новое сравнение</UiButton>
+    </header>
+
+    <UiAlert v-if="testBackend" tone="warning">Тестовый контур. Новые сравнения помечаются как синтетические.</UiAlert>
+    <UiAlert v-if="error" tone="error">
+      {{ error.message }}
+      <UiButton v-if="screen === 'detail' && activeId" variant="secondary" :disabled="!!pending" @click="uncertain === 'selection' ? c.reconcile() : openComparison(activeId)">Обновить сравнение</UiButton>
+      <UiButton v-if="screen === 'list'" variant="secondary" :disabled="!!pending" @click="c.refresh">Обновить список</UiButton>
+    </UiAlert>
+    <UiAlert v-if="uncertain === 'selection' && screen === 'list'" tone="warning">
+      Сервер не подтвердил сохранение выбора.
+      <UiButton variant="secondary" :disabled="!!pending" @click="openComparison(selectionToCheck)">Проверить выбор</UiButton>
+    </UiAlert>
+    <UiAlert v-if="uncertain === 'create'" tone="warning">
+      Сервер не подтвердил создание. Проверьте список сравнений перед повторной попыткой.
+      <div class="comparison-actions">
+        <UiButton v-if="screen === 'create'" variant="secondary" :disabled="!!pending" @click="showList">Проверить список</UiButton>
+        <UiButton v-else-if="history.length" variant="secondary" :disabled="!!pending" @click="c.acknowledgeNewCreate">Список проверен</UiButton>
+      </div>
+    </UiAlert>
+
+    <template v-if="screen === 'list'">
+      <UiState v-if="pending === 'history'" kind="loading" title="Загружаем сравнения" />
+      <UiState v-else-if="!history.length && !error" kind="empty" title="Сравнений пока нет" :description="canMutate ? 'Начните с выбора готового сценария.' : undefined" />
+      <ul v-else class="comparison-history__list">
+        <li v-for="item in history" :key="item.id" class="fe010-panel research-list-row">
+          <div class="research-item-text">
+            <h2>{{ comparisonTypes[item.comparison_type] }}</h2>
+            <p class="muted">{{ displayDate(item.created_at) }}<span v-if="item.selected_variant"> · Выбран вариант {{ item.selected_variant }}</span></p>
+          </div>
+          <UiBadge>{{ comparisonStatus(item.status) }}</UiBadge>
+          <UiButton variant="secondary" :disabled="!!pending || (uncertain === 'selection' && item.id !== selectionToCheck)" @click="openComparison(item.id)">Открыть сравнение</UiButton>
+        </li>
+      </ul>
+    </template>
+
+    <template v-else-if="screen === 'create'">
+      <UiState v-if="pending === 'request' || pending === 'create'" kind="loading" :title="pending === 'request' ? 'Загружаем условия мероприятия' : 'Создаём сравнение'" />
+      <section v-else-if="!request" class="fe010-panel fe010-form">
+        <h2>Выберите готовый сценарий</h2>
+        <form class="research-search" @submit.prevent="searchScenarios()">
+          <UiField v-model="search" label="Название сценария" type="search" />
+          <UiButton type="submit" variant="secondary" :disabled="sourceLoading">Найти</UiButton>
+        </form>
+        <UiAlert v-if="sourceError" tone="error">{{ sourceError }}</UiAlert>
+        <UiState v-if="scenariosLoading" kind="loading" title="Загружаем сценарии" />
+        <UiState v-else-if="scenariosError" kind="error" title="Список сценариев недоступен" :description="scenariosError.message" />
+        <template v-else-if="scenarioPage">
+          <ul class="comparison-history__list">
+            <li v-for="entry in readyScenarios" :key="entry.id" class="research-list-row research-scenario-row">
+              <strong>{{ entry.title }}</strong>
+              <UiButton variant="secondary" :disabled="sourceLoading || !!pending" @click="pickScenario(entry)">Выбрать</UiButton>
+            </li>
+          </ul>
+          <p v-if="!readyScenarios.length">На этой странице нет готовых сценариев.</p>
+          <div v-if="scenarioPage.meta.last_page > 1" class="comparison-actions">
+            <UiButton variant="secondary" :disabled="scenarioPage.meta.current_page <= 1 || sourceLoading" @click="searchScenarios(scenarioPage.meta.current_page - 1)">Назад</UiButton>
+            <span>Страница {{ scenarioPage.meta.current_page }} из {{ scenarioPage.meta.last_page }}</span>
+            <UiButton variant="secondary" :disabled="scenarioPage.meta.current_page >= scenarioPage.meta.last_page || sourceLoading" @click="searchScenarios(scenarioPage.meta.current_page + 1)">Далее</UiButton>
+          </div>
+        </template>
+        <details v-if="api.context().role === 'school_admin'" class="research-disclosure">
+          <summary>Загрузить условия по коду запроса</summary>
+          <form class="research-search" @submit.prevent="c.loadRequest(requestId.trim())">
+            <UiField v-model="requestId" label="Код запроса сценария" autocomplete="off" required />
+            <UiButton type="submit" variant="secondary" :disabled="sourceLoading || !!pending">Загрузить условия</UiButton>
+          </form>
+        </details>
+      </section>
+      <section v-else class="fe010-panel fe010-form">
+        <h2>{{ sourceTitle || 'Условия мероприятия' }}</h2>
+        <details class="research-disclosure">
+          <summary>Посмотреть условия</summary>
+          <ScenarioRequestDetails :request="request" />
+        </details>
+        <UiSelect v-model="type" label="Что сравнить" :options="typeOptions" />
+        <p class="muted">{{ type === 'cultural_context' ? 'Сценарий без культурного контекста и вариант с локальным культурным материалом.' : 'Универсальный сценарий и вариант, адаптированный под условия класса.' }}</p>
+        <div class="comparison-actions">
+          <UiButton :disabled="!!pending || !!uncertain || !canMutate" @click="createComparison">Создать сравнение</UiButton>
+          <UiButton variant="secondary" @click="request = null; sourceTitle = ''; searchScenarios()">Выбрать другой сценарий</UiButton>
+        </div>
+      </section>
+    </template>
+
+    <template v-else>
+      <UiState v-if="pending === 'comparison' && !comparison" kind="loading" title="Загружаем сравнение" />
+      <template v-if="comparison">
+        <div class="comparison-actions">
+          <UiBadge>{{ comparisonStatus(comparison.status) }}</UiBadge>
+          <UiBadge v-if="comparison.is_synthetic">Синтетические данные</UiBadge>
+          <UiButton variant="secondary" :disabled="!!pending" @click="c.reconcile">Обновить сравнение</UiButton>
+        </div>
+        <UiState v-if="comparison.status === 'pending'" kind="loading" title="Готовим два варианта" description="Статус обновится автоматически." />
+        <UiState v-else-if="comparison.status === 'failed'" kind="error" title="Сравнение не создано" description="Можно вернуться к списку и запустить новое сравнение." />
+        <template v-else>
+          <section v-if="differences.length" class="comparison-differences ui-card">
+            <h2>Чем отличаются варианты</h2>
+            <UiAlert v-if="comparison.comparison_type === 'cultural_context' && !comparison.is_cultural_available" tone="warning">
+              Описание варианта B сохранено для просмотра. Выбор недоступен, пока источники не подтверждены.
+            </UiAlert>
+            <dl>
+              <template v-for="[key, value] in differences" :key="key">
+                <dt>{{ differenceLabels[key] ?? key }}</dt>
+                <dd v-if="value && typeof value === 'object' && !Array.isArray(value)">
+                  <p><strong>A</strong> {{ comparisonText(value.variant_a) }}</p>
+                  <p><strong>B</strong> {{ comparisonText(value.variant_b) }}</p>
+                </dd>
+              </template>
+            </dl>
+          </section>
+          <ScenarioQualityNotice :review="comparison.quality_review?.B" />
+          <div class="comparison-grid">
+            <ComparisonVariantCard
+              v-for="variant in variantData?.variants ?? comparison.variants"
+              :key="`${comparison.id}:${variant.variant_key}`"
+              :variant="variant" :type="comparison.comparison_type"
+              :selected="comparison.selected_variant === variant.variant_key"
+              :selectable="canMutate && !comparison.selected_variant && !uncertain && (variant.variant_key === 'A' || comparison.is_cultural_available)"
+              :pending="!!pending"
+              @choose="choose(variant.variant_key)"
+            />
+          </div>
+          <ComparisonSelection
+            v-if="canMutate || comparison.selected_variant"
+            id="comparison-selection" :key="comparison.id"
+            v-model:selected="selected" :comparison="comparison" :pending="!!pending"
+            :confirmation="confirmation" :uncertain="uncertain === 'selection'"
+            @prepare="c.prepare" @confirm="confirmSelection" @cancel="confirmation = null" @reconcile="c.reconcile"
+          />
+        </template>
+      </template>
+    </template>
   </div>
 </template>

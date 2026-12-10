@@ -15,6 +15,23 @@ const settings = [
   { key: 'address', label: 'Адрес', max: 255 }, { key: 'phone', label: 'Телефон', max: 50 },
   { key: 'email', label: 'Email организации', max: 255 }, { key: 'website', label: 'Сайт организации', max: 255 },
 ] as const
+const readOnlySections = computed(() => {
+  const school = profile.value
+  if (!school) return []
+  return [
+    { title: 'Основные сведения', fields: [
+      { label: 'Полное наименование школы', value: school.name },
+      { label: 'Краткое наименование', value: school.short_name },
+      { label: 'Населённый пункт', value: school.city },
+      { label: 'Код региона', value: school.region_code },
+      { label: 'ИНН', value: school.inn },
+    ] },
+    { title: 'Контакты и описание', fields: [
+      ...settings.map(field => ({ label: field.label, value: school.settings[field.key] })),
+      { label: 'Описание школы', value: school.settings.description },
+    ] },
+  ]
+})
 const roleLabel = computed(() => auth.systemRole === 'system_admin' ? 'Системный администратор' : auth.tenant?.role === 'school_admin' ? 'Администратор школы' : auth.tenant ? 'Педагог' : 'Нет школьного членства')
 function openTarget() {
   if (auth.systemRole !== 'system_admin' || pending.value || loading.value || !schoolIdValid(targetInput.value.trim())) return
@@ -30,10 +47,10 @@ onBeforeUnmount(controller.reset)
 <template>
   <div class="school-page">
     <header class="school-profile-header page-heading">
-      <div class="school-profile-heading"><h1>Профиль школы</h1><NuxtLink v-if="editable" :to="{ path: '/invitations', query: { school: targetId } }" class="ui-button ui-button--primary">Пригласить педагога</NuxtLink><p class="muted">Общие условия помогают адаптировать проекты к вашей школе.</p></div>
+      <div class="school-profile-heading"><h1>Профиль школы</h1><NuxtLink v-if="editable" :to="{ path: '/invitations', query: { school: targetId } }" class="ui-button ui-button--primary">Пригласить педагога</NuxtLink></div>
       <UiButton v-if="editable" :disabled="locked" :loading="pending" @click="controller.prepare"><img src="/icons/fe011/1-497-save.svg" width="17" height="17" alt="">Сохранить изменения</UiButton>
     </header>
-    <div class="school-profile-info"><img src="/icons/fe011/1-497-info.svg" width="20" height="20" alt=""><div><strong>{{ runtime.public.apiOrigin === 'http://localhost:8001' ? 'Изолированный синтетический тестовый контур' : 'Реквизиты и настройки школы' }}</strong><p>Укажите условия вашей школы, чтобы учитывать их при подготовке мероприятий.</p></div></div>
+    <div v-if="editable" class="school-profile-info"><img src="/icons/fe011/1-497-info.svg" width="20" height="20" alt=""><div><strong>{{ runtime.public.apiOrigin === 'http://localhost:8001' ? 'Изолированный синтетический тестовый контур' : 'Реквизиты и настройки школы' }}</strong><p>Укажите условия вашей школы, чтобы учитывать их при подготовке мероприятий.</p></div></div>
     <form v-if="auth.systemRole === 'system_admin'" class="school-profile-target ui-card" @submit.prevent="openTarget">
       <UiField v-model="targetInput" label="ID существующей школы" placeholder="UUID школы" :disabled="pending || loading" hint="Системный доступ: сначала откройте и проверьте профиль конкретной организации." />
       <UiButton type="submit" variant="secondary" :disabled="pending || loading || !schoolIdValid(targetInput.trim())">Открыть профиль по ID</UiButton>
@@ -47,7 +64,7 @@ onBeforeUnmount(controller.reset)
     <UiState v-if="loading" kind="loading" title="Загружаем профиль школы" />
     <UiButton v-if="error && !profile && !loading && api.permissions().read" variant="secondary" @click="controller.load()">Повторить загрузку</UiButton>
     <div v-if="profile && draft" class="school-profile-grid">
-      <form id="school-profile-form" class="school-profile-form" novalidate @submit.prevent="controller.prepare">
+      <form v-if="editable" id="school-profile-form" class="school-profile-form" novalidate @submit.prevent="controller.prepare">
         <UiCard class="school-profile-card">
           <h2>Основные сведения</h2>
           <UiField v-model="draft.name" label="Полное наименование школы" :disabled="locked" :error="issues.name" maxlength="255" required />
@@ -65,12 +82,23 @@ onBeforeUnmount(controller.reset)
           <UiTextarea v-model="draft.settings.description" label="Описание школы" :disabled="locked" :error="issues['settings.description']" maxlength="1000" rows="4" />
           <UiAlert v-if="issues.settings" tone="error">{{ issues.settings }}</UiAlert>
         </UiCard>
-        <UiCard class="school-profile-card school-profile-summary"><h2>Данные школы</h2><dl class="school-profile-statistics"><div class="school-profile-stat"><dt>Активные педагоги</dt><dd>{{ profile.active_teachers_count }}</dd></div><div class="school-profile-stat"><dt>Действующие традиции</dt><dd>{{ profile.traditions_count }}</dd></div><div><dt>Создана</dt><dd>{{ schoolDate(profile.created_at) }}</dd></div><div><dt>Обновлена</dt><dd>{{ schoolDate(profile.updated_at) }}</dd></div></dl></UiCard>
         <div v-if="editable" class="school-profile-actions actions"><UiButton type="submit" :disabled="locked" :loading="pending">Сохранить изменения</UiButton><UiButton variant="secondary" :disabled="pending || loading" @click="controller.useServerValues">Использовать данные сервера</UiButton></div>
       </form>
+      <div v-else class="school-profile-form">
+        <UiCard v-for="section in readOnlySections" :key="section.title" class="school-profile-card">
+          <h2>{{ section.title }}</h2>
+          <dl class="school-profile-values">
+            <div v-for="field in section.fields" :key="field.label">
+              <dt>{{ field.label }}</dt>
+              <dd>{{ typeof field.value === 'string' && field.value ? field.value : '—' }}</dd>
+            </div>
+          </dl>
+        </UiCard>
+      </div>
       <aside class="school-profile-details">
-        <UiCard class="school-profile-card"><h2>{{ roleLabel }}</h2><p>{{ auth.user?.name }}</p><NuxtLink to="/profile">Мой профиль и членства</NuxtLink><p class="muted">Личные данные учеников для подготовки сценария не требуются.</p></UiCard>
-        <UiCard class="school-profile-card"><h2>Как используются данные</h2><p class="muted">Профиль не подтверждает культурные факты и не заменяет проверку педагога.</p><p>Регион: {{ profile.region_code }}</p><NuxtLink v-if="auth.tenant?.school_id === profile.id" to="/traditions">Традиции школы</NuxtLink></UiCard>
+        <UiCard class="school-profile-card school-profile-summary"><h2>Данные школы</h2><dl class="school-profile-statistics"><div class="school-profile-stat"><dt>Активные педагоги</dt><dd>{{ profile.active_teachers_count }}</dd></div><div class="school-profile-stat"><dt>Действующие традиции</dt><dd>{{ profile.traditions_count }}</dd></div><div><dt>Создана</dt><dd>{{ schoolDate(profile.created_at) }}</dd></div><div><dt>Обновлена</dt><dd>{{ schoolDate(profile.updated_at) }}</dd></div></dl></UiCard>
+        <UiCard class="school-profile-card"><h2>{{ roleLabel }}</h2><p>{{ auth.user?.name }}</p><NuxtLink to="/profile">Мой профиль и членства</NuxtLink></UiCard>
+        <NuxtLink v-if="auth.tenant?.school_id === profile.id" to="/traditions">Традиции школы</NuxtLink>
       </aside>
     </div>
     <UiModal v-model="confirmOpen" title="Подтвердить изменение реквизитов школы?">

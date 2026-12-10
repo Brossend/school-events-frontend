@@ -14,7 +14,7 @@ const roleLabels = { none: 'Пользователь школы', catalog_curato
   </div>
   <NuxtLink v-if="auth.tenant?.role === 'school_admin' || auth.systemRole === 'system_admin'" :to="{ path: '/invitations', query: auth.tenant ? { school: auth.tenant.school_id } : {} }" class="ui-button ui-button--primary">Пригласить педагога</NuxtLink>
   <nav class="profile-links" aria-label="Дополнительные разделы">
-    <NuxtLink v-if="auth.tenant || auth.systemRole === 'system_admin'" to="/school">Реквизиты и настройки школы</NuxtLink>
+    <NuxtLink v-if="auth.tenant || auth.systemRole === 'system_admin'" to="/school">Профиль школы</NuxtLink>
     <NuxtLink v-if="auth.tenant" to="/traditions">Традиции школы</NuxtLink>
     <NuxtLink v-if="auth.tenant" to="/constructor">Конструктор сценариев</NuxtLink>
     <NuxtLink v-if="auth.tenant" to="/research">Исследования и сравнения</NuxtLink>

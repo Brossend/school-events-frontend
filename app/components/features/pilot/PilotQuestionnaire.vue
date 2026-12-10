@@ -31,23 +31,35 @@ const yesNo = [{ value: 'yes', label: 'Да' }, { value: 'no', label: 'Нет' }
 </script>
 <template>
   <section class="fe010 pilot-questionnaire">
-    <header class="fe010-heading"><p class="fe010-eyebrow">ПИЛОТ · ОБРАТНАЯ СВЯЗЬ ПЕДАГОГА</p><h1>Протокол тестирования</h1><p>Одна дата и одинаковая задача для обеих версий. Заполняйте результаты только по факту наблюдения.</p></header>
+    <header class="fe010-heading"><h1>Анкета педагога</h1><p>Расскажите, как вы готовили мероприятие по сценарию.</p></header>
     <UiAlert v-if="isolated" tone="warning">Синтетический тестовый контур. Эта анкета не является результатом настоящего исследования.</UiAlert>
-    <UiCard v-if="submitted" class="fe010-panel" role="status"><h2>Анкета принята</h2><p>Спасибо за обратную связь. Приглашение использовано; повторная отправка недоступна.</p><p>Код ответа для организатора: <code>{{ submitted.id }}</code></p><p>Сокращение времени по расчёту сервера: {{ submitted.relative_time_saving_percent }}%.</p><UiBadge v-if="submitted.is_synthetic" tone="warning">Синтетические данные</UiBadge></UiCard>
-    <UiCard v-else-if="usedInvitation" class="fe010-panel fe010-form" role="status"><h2>Приглашение уже использовано</h2><p>Сервер сообщил, что анкета по этому токену уже отправлена. Повторная подача заблокирована. Данные ранее сохранённого ответа здесь недоступны.</p><UiAlert v-if="error" tone="error">{{ error.message }}</UiAlert><UiButton variant="secondary" @click="freshForm">Новая анкета с другим приглашением</UiButton></UiCard>
-    <form v-else class="fe010-panel fe010-form" autocomplete="off" @submit.prevent="confirmation = true">
-      <UiField v-model="token" label="Одноразовый токен приглашения" type="password" autocomplete="off" :disabled="pending || uncertain" required hint="Получите у организатора. Токен не сохраняется в браузере и не передаётся в URL." />
-      <UiField v-model="scenario" label="ID оцениваемого сценария" :disabled="pending || uncertain" required hint="Сценарий должен принадлежать школе приглашения." />
-      <UiField v-model="comparison" label="ID A/B-сравнения (необязательно)" :disabled="pending || uncertain" />
-      <div class="fe010-form-grid"><UiField v-model="baseline" label="Подготовка без ИИ, минуты" type="number" min="1" step="1" required :disabled="pending || uncertain" /><UiField v-model="ai" label="Подготовка с ИИ, минуты" type="number" min="0" step="1" required :disabled="pending || uncertain" /></div>
-      <UiField v-model="edits" label="Объём ручных доработок, %" type="number" min="0" max="100" step="0.01" required :disabled="pending || uncertain" hint="Введите процент фактически выполненных доработок." />
-      <UiSelect v-model="personalized" label="Выбрали персонализированный сценарий?" :options="yesNo" placeholder="Выберите ответ" :disabled="pending || uncertain" required />
-      <UiSelect v-model="cultural" label="Использовали культурный контекст?" :options="yesNo" placeholder="Выберите ответ" :disabled="pending || uncertain" required />
-      <UiSelect v-if="cultural === 'yes'" v-model="usefulness" label="Полезность культурного контекста" :options="[1,2,3,4,5].map(n => ({value:String(n),label:`${n} из 5`}))" placeholder="Оцените полезность" :disabled="pending || uncertain" required />
-      <UiTextarea v-model="feedback" label="Отзыв (необязательно)" :maxlength="5000" :disabled="pending || uncertain" hint="Не указывайте ФИО и персональные сведения учащихся." />
+    <UiCard v-if="submitted" class="fe010-panel fe010-form" role="status"><h2>Анкета принята</h2><p>Спасибо за обратную связь.</p><p>Код ответа для организатора: <code>{{ submitted.id }}</code></p><p>Сокращение времени по расчёту сервера: {{ submitted.relative_time_saving_percent }}%.</p><UiBadge v-if="submitted.is_synthetic" tone="warning">Синтетические данные</UiBadge></UiCard>
+    <UiCard v-else-if="usedInvitation" class="fe010-panel fe010-form" role="status"><h2>Приглашение уже использовано</h2><p>Для нового ответа нужен другой код приглашения.</p><UiAlert v-if="error" tone="error">{{ error.message }}</UiAlert><UiButton variant="secondary" @click="freshForm">Новая анкета с другим приглашением</UiButton></UiCard>
+    <form v-else class="fe010-panel fe010-form" autocomplete="off" @submit.prevent="valid && !pending && !uncertain && (confirmation = true)">
+      <section class="research-question-group">
+        <h2>Приглашение и сценарий</h2>
+        <UiField v-model="token" label="Код приглашения" type="password" autocomplete="off" :disabled="pending || uncertain" required hint="Код выдаёт организатор опроса." />
+        <UiField v-model="scenario" label="Код сценария" :disabled="pending || uncertain" required hint="Сценарий должен принадлежать школе приглашения." />
+        <UiField v-model="comparison" label="Код сравнения (необязательно)" :disabled="pending || uncertain" />
+      </section>
+      <section class="research-question-group">
+        <h2>Подготовка мероприятия</h2>
+        <p class="muted">Сравните время подготовки для одной и той же задачи.</p>
+        <div class="fe010-form-grid">
+          <UiField :model-value="baseline" label="Подготовка без ИИ, минуты" type="number" min="1" step="1" required :disabled="pending || uncertain" @update:model-value="baseline = String($event)" />
+          <UiField :model-value="ai" label="Подготовка с ИИ, минуты" type="number" min="0" step="1" required :disabled="pending || uncertain" @update:model-value="ai = String($event)" />
+        </div>
+        <UiField :model-value="edits" label="Объём ручных доработок, %" type="number" min="0" max="100" step="0.01" required :disabled="pending || uncertain" @update:model-value="edits = String($event)" />
+      </section>
+      <section class="research-question-group">
+        <h2>Что пригодилось</h2>
+        <UiSelect v-model="personalized" label="Выбрали персонализированный сценарий?" :options="yesNo" placeholder="Выберите ответ" :disabled="pending || uncertain" required />
+        <UiSelect v-model="cultural" label="Использовали культурный контекст?" :options="yesNo" placeholder="Выберите ответ" :disabled="pending || uncertain" required />
+        <UiSelect v-if="cultural === 'yes'" v-model="usefulness" label="Полезность культурного контекста" :options="[1,2,3,4,5].map(n => ({value:String(n),label:`${n} из 5`}))" placeholder="Оцените полезность" :disabled="pending || uncertain" required />
+        <UiTextarea v-model="feedback" label="Отзыв (необязательно)" :maxlength="5000" :disabled="pending || uncertain" hint="Не указывайте ФИО и персональные сведения учащихся." />
+      </section>
       <UiAlert v-if="error" tone="error">{{ error.message }}<p v-if="uncertain">Подтверждение отправки не получено. Перед новой попыткой обратитесь к организатору; не отправляйте анкету повторно.</p></UiAlert>
-      <UiButton type="submit" :disabled="!valid || uncertain" :loading="pending">Отправить анкету</UiButton>
-      <p class="muted">Время сокращения вычисляет сервер. Ответ описывает ваш опыт и не доказывает причинную эффективность ИИ.</p>
+      <div class="comparison-actions"><UiButton type="submit" :disabled="!valid || uncertain" :loading="pending">Отправить анкету</UiButton></div>
     </form>
     <UiModal v-model="confirmation" title="Отправить анкету один раз?"><p>После отправки это приглашение нельзя использовать повторно. Проверьте фактические значения.</p><div class="actions"><UiButton variant="secondary" @click="confirmation = false">Вернуться</UiButton><UiButton :disabled="!valid || uncertain" :loading="pending" @click="submit">Подтвердить отправку</UiButton></div></UiModal>
   </section>

@@ -32,6 +32,11 @@
 .fe011-details dt,.school-profile-statistics dt { color:#576b7a; font-size:12px; }
 .fe011-details dd,.school-profile-statistics dd { margin:6px 0 0; }
 .school-profile-header { align-items:center; margin-bottom:0; }
+.school-profile-heading { display:flex; flex-wrap:wrap; align-items:center; gap:12px 20px; }
+.school-profile-values { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px 24px; margin:0; }
+.school-profile-values>div:first-child,.school-profile-values>div:last-child { grid-column:1/-1; }
+.school-profile-values dt { color:#576b7a; font-size:13px; }
+.school-profile-values dd { margin:4px 0 0; white-space:pre-line; }
 .school-profile-info { display:flex; align-items:flex-start; gap:12px; padding:16px; border-radius:10px; background:#dbeaff; color:#1859be; font-size:13px; line-height:1.5; }
 .school-profile-info>img { flex-shrink:0; }.school-profile-info>div { display:grid; gap:4px; min-width:0; }
 .app-nav .fe011-nav-mobile { display:none; }
@@ -51,7 +56,8 @@
 .school-profile-confirm { display:grid; gap:16px; }
 body:has(.fe011) .app-workspace,body:has(.school-page) .app-workspace { background:#eef2f8; }
 @media(max-width:1024px) {
- .school-profile-grid { grid-template-columns:minmax(0,1fr); }.school-profile-details { display:none; }
+ .school-profile-grid { grid-template-columns:minmax(0,1fr); }.school-page,.school-profile-form,.school-profile-details { gap:16px; }
+ .school-profile-values { grid-template-columns:1fr; gap:12px; }
  .school-profile-card { padding:20px; border:0; box-shadow:none; }
  .school-profile-header>.ui-button { display:none; }.school-profile-actions>.ui-button:first-child { display:inline-flex; width:100%; min-height:48px; }
  .school-profile-actions { flex-direction:column; align-items:stretch; }.school-profile-fields { grid-template-columns:minmax(0,1fr); }

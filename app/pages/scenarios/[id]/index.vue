@@ -38,7 +38,7 @@ watch(() => [route.params.id, auth.user?.id, auth.tenant?.school_id], () => { so
           <summary>Другие действия</summary>
           <div class="scenario-more-links">
             <NuxtLink :to="{ path: '/constructor', query: { request: data.scenario_request_id } }">Условия мероприятия</NuxtLink>
-            <NuxtLink v-if="data.revision" :to="{ path: '/comparisons', query: { request: data.scenario_request_id } }">Сравнить подходы</NuxtLink>
+            <NuxtLink v-if="data.revision" :to="{ path: '/comparisons', query: { request: data.scenario_request_id } }">Сравнить варианты сценария</NuxtLink>
             <button type="button" class="text-button" @click="refresh">Обновить сценарий</button>
           </div>
         </details>

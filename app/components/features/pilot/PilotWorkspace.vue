@@ -17,6 +17,7 @@ const participantResource = createLatestResource(signal => api.participants(sign
 const { data: participants, pending: participantsLoading, error: participantsError } = participantResource
 const mutation = createPilotMutation(api.context), { pending, uncertain, error } = mutation
 const subject = ref(''), experience = ref(''), code = ref(''), validDays = ref('30')
+const creatingInvite = ref(false)
 const invite = shallowRef<PilotInvite | null>(null), copied = ref('')
 const action = shallowRef<{ kind: 'create' | 'reissue' | 'revoke'; participant?: PilotParticipant } | null>(null)
 const confirmation = ref(false), responseId = ref(''), response = shallowRef<PilotResponse | null>(null), finding = shallowRef<PilotReview | null>(null), reviewVersions = shallowRef<PilotReview[]>([]), reviewReadError = ref('')
@@ -51,7 +52,10 @@ async function execute() {
     const current = await api.participants(signal), row = current.find(p => p.id === target.participant?.id)
     if (!row || row.is_submitted || row.is_revoked) throw new Error('Приглашение изменилось. Перечитайте список.')
   })
-  if (value) invite.value = value
+  if (value) {
+    invite.value = value
+    creatingInvite.value = false
+  }
   await refreshParticipants()
 }
 async function copyToken() {
@@ -101,42 +105,113 @@ async function download() {
   catch (cause) { if (!controller.signal.aborted && key === scopeKey()) exportError.value = cause instanceof Error ? cause.message : 'Экспорт недоступен.' }
   finally { if (key === scopeKey()) exporting.value = false }
 }
-function reset() { metricsResource.reset(); participantResource.reset(); mutation.reset(); clearSecret(); globalAbort?.abort(); globalChecking.value = false; globalAllowed.value = false; globalError.value = ''; responseEpoch++; responseAbort?.abort(); exportAbort?.abort(); exporting.value = false; exportError.value = ''; responseLoading.value = false; response.value = null; finding.value = null; reviewVersions.value = []; reviewReadError.value = ''; responseError.value = ''; responseId.value = ''; remarks.value = ''; critical.value = ''; action.value = null; confirmation.value = false; reviewConfirm.value = false; reviewDraft.value = null }
+function reset() { creatingInvite.value = false; metricsResource.reset(); participantResource.reset(); mutation.reset(); clearSecret(); globalAbort?.abort(); globalChecking.value = false; globalAllowed.value = false; globalError.value = ''; responseEpoch++; responseAbort?.abort(); exportAbort?.abort(); exporting.value = false; exportError.value = ''; responseLoading.value = false; response.value = null; finding.value = null; reviewVersions.value = []; reviewReadError.value = ''; responseError.value = ''; responseId.value = ''; remarks.value = ''; critical.value = ''; action.value = null; confirmation.value = false; reviewConfirm.value = false; reviewDraft.value = null }
 watch(() => api.context(), () => { reset(); globalScope.value = !auth.tenant && canGlobal.value; void refreshMetrics(); void refreshParticipants() })
 watch([synthetic, globalScope], () => { metricsResource.reset(); exportAbort?.abort(); exporting.value = false; void refreshMetrics() })
-watch(tab, clearSecret)
-onMounted(() => { globalScope.value = !auth.tenant && canGlobal.value; const id = route.query.response; if (typeof id === 'string' && uuid(id)) { responseId.value = id; tab.value = 'review'; void loadResponse() } void refreshMetrics(); void refreshParticipants() })
+watch(tab, () => { clearSecret(); creatingInvite.value = false })
+watch(privileged, allowed => { if (!allowed) tab.value = 'results' })
+const reviewLabels: Record<string, string> = {
+  pending_audit: 'На проверке',
+  audited: 'Проверено',
+  rejected: 'Отклонено',
+}
+const reviewOptions = Object.entries(reviewLabels).map(([value, label]) => ({ value, label }))
+const submittedParticipants = computed(() => participants.value?.flatMap(participant =>
+  participant.response_id ? [{ ...participant, response_id: participant.response_id }] : []) ?? [])
+onMounted(() => { globalScope.value = !auth.tenant && canGlobal.value; const id = route.query.response; if (privileged.value && typeof id === 'string' && uuid(id)) { responseId.value = id; tab.value = 'review'; void loadResponse() } void refreshMetrics(); void refreshParticipants() })
 onBeforeUnmount(reset)
 </script>
 <template>
   <div class="fe010 pilot-workspace">
-    <header class="fe010-heading"><p class="fe010-eyebrow">ПИЛОТ · 20 ПЕДАГОГОВ</p><h1>{{ tab === 'results' ? 'Результаты пилотного теста' : tab === 'participants' ? 'Приглашения педагогов' : 'Экспертная проверка' }}</h1><p>Фактические результаты, обратная связь педагогов и полнота экспертной проверки.</p></header>
-    <UiAlert v-if="api.isolated" tone="warning">Синтетический тестовый контур · localhost:8001. Данные этой проверки не являются результатами настоящего исследования.</UiAlert>
-    <nav class="fe010-tabs" aria-label="Разделы пилота"><button :disabled="pending" :aria-pressed="tab === 'results'" @click="tab = 'results'">Результаты исследования</button><button v-if="canSchoolAdmin" :disabled="pending" :aria-pressed="tab === 'participants'" @click="tab = 'participants'">Приглашения педагогов</button><button v-if="privileged" :disabled="pending" :aria-pressed="tab === 'review'" @click="tab = 'review'">Экспертная проверка</button><NuxtLink to="/pilot/respond">Анкета по приглашению</NuxtLink><NuxtLink v-if="auth.tenant" to="/comparisons">A/B-сравнения</NuxtLink></nav>
+    <ResearchNavigation />
+    <header class="research-heading">
+      <h1>Обратная связь</h1>
+      <NuxtLink to="/pilot/respond" class="ui-button ui-button--primary">Заполнить анкету</NuxtLink>
+    </header>
+    <div v-if="privileged" class="fe010-tabs" role="group" aria-label="Обратная связь">
+      <button type="button" :disabled="pending" :aria-pressed="tab === 'results'" @click="tab = 'results'">Результаты опроса</button>
+      <button v-if="canSchoolAdmin" type="button" :disabled="pending" :aria-pressed="tab === 'participants'" @click="tab = 'participants'">Приглашения</button>
+      <button type="button" :disabled="pending" :aria-pressed="tab === 'review'" @click="tab = 'review'">Проверка анкет</button>
+    </div>
+    <UiAlert v-if="api.isolated" tone="warning">Тестовый контур. Ответы могут быть синтетическими.</UiAlert>
     <template v-if="tab === 'results'">
-      <div class="fe010-toolbar"><label v-if="canGlobal"><input v-model="globalScope" type="checkbox"> Глобальные агрегаты</label><UiButton v-if="auth.systemRole === 'catalog_curator' && !globalAllowed" variant="secondary" :loading="globalChecking" @click="checkGlobal">Проверить доступ к глобальным агрегатам</UiButton><label v-if="api.isolated"><input v-model="synthetic" type="checkbox"> Включить синтетические записи (только тестовый контур)</label><UiButton variant="secondary" :loading="metricsLoading" @click="refreshMetrics">Обновить показатели</UiButton><UiButton v-if="privileged && metrics" variant="secondary" :loading="exporting" @click="download">Скачать агрегаты JSON</UiButton></div>
+      <div class="research-heading">
+        <h2>Результаты опроса</h2>
+        <div class="comparison-actions">
+          <UiButton v-if="auth.tenant || globalScope" variant="secondary" :loading="metricsLoading" @click="refreshMetrics">Обновить</UiButton>
+          <UiButton v-if="privileged && metrics" variant="secondary" :loading="exporting" @click="download">Скачать JSON</UiButton>
+        </div>
+      </div>
+      <div v-if="canGlobal || api.isolated || auth.systemRole === 'catalog_curator'" class="fe010-toolbar research-filters">
+        <label v-if="canGlobal"><input v-model="globalScope" type="checkbox" :disabled="!auth.tenant"> Все школы</label>
+        <UiButton v-if="auth.systemRole === 'catalog_curator' && !globalAllowed" variant="secondary" :loading="globalChecking" @click="checkGlobal">Проверить доступ к результатам всех школ</UiButton>
+        <label v-if="api.isolated"><input v-model="synthetic" type="checkbox"> Включить тестовые анкеты</label>
+      </div>
       <UiAlert v-if="globalError" tone="error">{{ globalError }}</UiAlert>
-      <UiAlert v-if="!auth.tenant && !globalScope" tone="warning">Выберите школу в профиле. Для регионального куратора глобальная выборка недоступна. Обратитесь к организатору, если нужная школа недоступна.</UiAlert>
+      <UiAlert v-if="!auth.tenant && !globalScope" tone="warning">Выберите школу в профиле, чтобы посмотреть результаты.</UiAlert>
       <UiState v-if="metricsLoading" kind="loading" title="Загружаем результаты" /><UiState v-else-if="metricsError" kind="error" title="Показатели недоступны" :description="metricsError.message" /><PilotMetrics v-else-if="metrics" :metrics="metrics" :synthetic="api.isolated && synthetic" />
       <UiAlert v-if="exportError" tone="error">{{ exportError }}</UiAlert>
     </template>
     <template v-if="tab === 'participants' && canSchoolAdmin">
-      <form class="fe010-panel fe010-form" @submit.prevent="prepare('create')"><h2>Пригласить педагога</h2><p>Без ФИО и контактных данных. Токен появится один раз после успешного ответа.</p><UiField v-model="subject" label="Предметная область" maxlength="100" :disabled="pending" required /><div class="fe010-form-grid"><UiField v-model="experience" label="Педагогический стаж, лет" type="number" min="0" max="60" step="1" :disabled="pending" required /><UiField v-model="validDays" label="Срок приглашения, дней" type="number" min="1" max="90" step="1" :disabled="pending" required /></div><UiField v-model="code" label="Анонимный код (необязательно)" maxlength="64" :disabled="pending" /><UiButton type="submit" :disabled="!validInvite || uncertain" :loading="pending">Создать приглашение</UiButton></form>
+      <div class="research-heading">
+        <h2>Приглашения</h2>
+        <div class="comparison-actions">
+          <UiButton variant="secondary" :loading="participantsLoading" @click="refreshParticipants">Обновить</UiButton>
+          <UiButton v-if="!creatingInvite" :disabled="pending || uncertain" @click="creatingInvite = true">Пригласить педагога</UiButton>
+        </div>
+      </div>
+      <form v-if="creatingInvite" class="fe010-panel fe010-form research-form" @submit.prevent="prepare('create')">
+        <h3>Новое приглашение</h3>
+        <UiField v-model="subject" label="Предметная область" maxlength="100" :disabled="pending" required />
+        <div class="fe010-form-grid">
+          <UiField :model-value="experience" label="Педагогический стаж, лет" type="number" min="0" max="60" step="1" :disabled="pending" required @update:model-value="experience = String($event)" />
+          <UiField :model-value="validDays" label="Срок приглашения, дней" type="number" min="1" max="90" step="1" :disabled="pending" required @update:model-value="validDays = String($event)" />
+        </div>
+        <UiField v-model="code" label="Анонимный код (необязательно)" maxlength="64" :disabled="pending" />
+        <div class="comparison-actions">
+          <UiButton type="submit" :disabled="!validInvite || uncertain" :loading="pending">Создать приглашение</UiButton>
+          <UiButton variant="secondary" :disabled="pending" @click="creatingInvite = false">Отмена</UiButton>
+        </div>
+      </form>
       <section v-if="invite" class="fe010-panel fe010-secret" aria-label="Одноразовый токен"><h2>Сохраните приглашение сейчас</h2><p>{{ invite.anonymous_code }} · Повторно посмотреть токен нельзя. Он исчезнет при закрытии или смене контекста.</p><code>{{ invite.invite_token }}</code><div class="actions"><UiButton @click="copyToken">Скопировать токен</UiButton><UiButton variant="secondary" @click="clearSecret">Скрыть токен</UiButton></div><p role="status">{{ copied }}</p><p>Адрес анкеты: /pilot/respond. Передайте токен отдельно; не добавляйте его в URL.</p></section>
-      <div class="fe010-toolbar"><h2>Участники</h2><UiButton variant="secondary" :loading="participantsLoading" @click="refreshParticipants">Обновить участников</UiButton></div>
-      <UiState v-if="participantsLoading" kind="loading" title="Загружаем участников" /><UiState v-else-if="participantsError" kind="error" title="Список недоступен" :description="participantsError.message" />
-      <div v-else class="fe010-participants" role="list"><article v-for="participant in participants" :key="participant.id" class="fe010-participant" role="listitem"><div><strong>{{ participant.anonymous_code }}</strong><p>{{ participant.subject_area }} · Стаж {{ participant.teaching_experience_years }} лет</p></div><div><UiBadge :tone="participant.is_submitted ? 'success' : 'neutral'">{{ participant.is_submitted ? 'Анкета отправлена' : participant.is_revoked ? 'Приглашение отозвано' : participant.is_expired ? 'Срок истёк' : 'Ожидается ответ' }}</UiBadge><UiBadge v-if="participant.is_synthetic" tone="warning">Синтетический участник</UiBadge><p>Действует до {{ participant.expires_at ? new Date(participant.expires_at).toLocaleDateString('ru-RU') : '—' }}</p></div><div class="actions"><UiButton v-if="participant.response_id" variant="secondary" :disabled="pending" @click="openParticipantResponse(participant.response_id)">Открыть анкету и экспертизу</UiButton><UiButton variant="secondary" :disabled="participant.is_submitted || participant.is_revoked || pending || uncertain" @click="prepare('reissue', participant)">Перевыпустить</UiButton><UiButton variant="danger" :disabled="participant.is_submitted || participant.is_revoked || pending || uncertain" @click="prepare('revoke', participant)">Отозвать</UiButton></div></article><p v-if="participants?.length === 0">Приглашений пока нет.</p></div>
-      <UiAlert>Открытие анкеты доступно по ID ответа, возвращённому сервером. Доступ к сведениям и заключениям проверяется Laravel.</UiAlert>
+      <UiState v-if="participantsLoading" kind="loading" title="Загружаем приглашения" /><UiState v-else-if="participantsError" kind="error" title="Список недоступен" :description="participantsError.message" />
+      <div v-else class="fe010-participants" role="list"><article v-for="participant in participants" :key="participant.id" class="fe010-participant" role="listitem"><div><strong>{{ participant.anonymous_code }}</strong><p>{{ participant.subject_area }} · Стаж {{ participant.teaching_experience_years }} лет</p></div><div><UiBadge :tone="participant.is_submitted ? 'success' : 'neutral'">{{ participant.is_submitted ? 'Анкета отправлена' : participant.is_revoked ? 'Приглашение отозвано' : participant.is_expired ? 'Срок истёк' : 'Ожидается ответ' }}</UiBadge><UiBadge v-if="participant.is_synthetic" tone="warning">Синтетический участник</UiBadge><p>Действует до {{ participant.expires_at ? new Date(participant.expires_at).toLocaleDateString('ru-RU') : '—' }}</p></div><div class="actions"><UiButton v-if="participant.response_id" variant="secondary" :disabled="pending" @click="openParticipantResponse(participant.response_id)">Проверить анкету</UiButton><UiButton variant="secondary" :disabled="participant.is_submitted || participant.is_revoked || pending || uncertain" @click="prepare('reissue', participant)">Обновить код</UiButton><UiButton variant="danger" :disabled="participant.is_submitted || participant.is_revoked || pending || uncertain" @click="prepare('revoke', participant)">Отозвать</UiButton></div></article><p v-if="participants?.length === 0">Приглашений пока нет.</p></div>
     </template>
-    <section v-if="tab === 'review' && privileged" class="fe010-panel fe010-form"><h2>Экспертная проверка</h2><form class="fe010-toolbar" @submit.prevent="loadResponse"><UiField v-model="responseId" label="ID анкеты" required /><UiButton type="submit" :loading="responseLoading" :disabled="pending">Загрузить анкету</UiButton></form><UiAlert v-if="responseError" tone="error">{{ responseError }}</UiAlert>
-      <template v-if="response"><UiBadge v-if="response.is_synthetic" tone="warning">Синтетическая анкета</UiBadge><dl class="fe010-details"><dt>Сценарий</dt><dd><NuxtLink :to="`/scenarios/${response.scenario_id}`">{{ response.scenario_id }}</NuxtLink></dd><dt>Подготовка без / с ИИ</dt><dd>{{ response.prep_time_baseline_minutes }} / {{ response.prep_time_ai_minutes }} минут</dd><dt>Сокращение по расчёту сервера</dt><dd>{{ response.relative_time_saving_percent }}%</dd><dt>Ручные доработки</dt><dd>{{ response.manual_edit_percentage }}%</dd><dt>Культурный контекст</dt><dd>{{ response.cultural_context_used ? 'Использован' : 'Не использован' }} · Оценка {{ response.cultural_usefulness_score ?? 'не указана' }}</dd><dt>Отзыв</dt><dd>{{ response.feedback_text || 'Не оставлен' }}</dd></dl>
-        <UiAlert v-if="reviewReadError" tone="error">{{ reviewReadError }} Эффективное заключение неизвестно; отсутствие данных не означает 0 ошибок.</UiAlert><UiAlert v-else-if="!finding">Эффективное заключение ещё не создано. Отсутствие экспертизы не означает 0 ошибок.</UiAlert>
-        <section v-if="finding" class="fe010-summary" role="status"><h3>Текущее эффективное заключение · версия {{ finding.finding_version }}</h3><p>Статус: {{ finding.expert_audit_status }} · Критических ошибок: {{ finding.critical_cultural_errors }}</p><p>{{ finding.methodological_remarks || 'Замечаний не указано' }}</p><p>Заключение действует: {{ finding.is_effective ? 'Да' : 'Нет' }}. Обновите страницу, чтобы увидеть последнее заключение.</p></section>
-        <details v-if="reviewVersions.length"><summary>История версий · {{ reviewVersions.length }}</summary><article v-for="version in reviewVersions" :key="version.id" class="fe010-summary"><h3>Версия {{ version.finding_version }} · {{ version.is_effective ? 'Действующая' : 'Историческая' }}</h3><p>{{ version.expert_name }} · {{ version.reviewed_at }}</p><p>{{ version.expert_audit_status }} · Критических ошибок: {{ version.critical_cultural_errors }}</p><p>{{ version.methodological_remarks || 'Без замечаний' }}</p></article></details><form class="fe010-form" @submit.prevent="prepareReview"><h3>Добавить новую версию заключения</h3><UiSelect v-model="reviewStatus" label="Статус экспертизы" :options="[{value:'pending_audit',label:'Проверка не завершена'},{value:'audited',label:'Экспертиза завершена'},{value:'rejected',label:'Отклонено'}]" :disabled="pending" /><UiField v-model="critical" label="Количество критических культурных ошибок" type="number" min="0" step="1" required :disabled="pending" /><UiTextarea v-model="remarks" label="Методические замечания" maxlength="5000" :disabled="pending" /><UiButton type="submit" :loading="pending" :disabled="!validReview || uncertain">Добавить заключение</UiButton></form>
+    <section v-if="tab === 'review' && privileged" class="fe010-form">
+      <div class="research-heading">
+        <h2>{{ response ? 'Анкета педагога' : 'Проверка анкет' }}</h2>
+        <UiButton v-if="response" variant="secondary" :disabled="pending" @click="responseEpoch++; responseAbort?.abort(); responseLoading = false; response = null; responseId = ''; responseError = ''">К списку анкет</UiButton>
+      </div>
+      <template v-if="!response && canSchoolAdmin">
+        <UiState v-if="participantsLoading" kind="loading" title="Загружаем анкеты" />
+        <UiState v-else-if="participantsError" kind="error" title="Не удалось загрузить список" :description="participantsError.message">
+          <UiButton variant="secondary" @click="refreshParticipants">Повторить загрузку</UiButton>
+        </UiState>
+        <ul v-else-if="submittedParticipants.length" class="comparison-history__list">
+          <li v-for="participant in submittedParticipants" :key="participant.id" class="fe010-panel research-list-row">
+            <div class="research-item-text"><h3>{{ participant.anonymous_code }}</h3><p class="muted">{{ participant.subject_area }}</p></div>
+            <UiButton variant="secondary" :disabled="pending || responseLoading" @click="openParticipantResponse(participant.response_id)">Открыть анкету</UiButton>
+          </li>
+        </ul>
+        <UiState v-else kind="empty" title="Анкет для проверки пока нет" />
+      </template>
+      <details class="fe010-panel research-disclosure" :open="!canSchoolAdmin || !!responseError">
+        <summary>Открыть анкету по коду</summary>
+        <form class="research-search" @submit.prevent="loadResponse">
+          <UiField v-model="responseId" label="Код ответа" required />
+          <UiButton type="submit" :loading="responseLoading" :disabled="pending">Открыть анкету</UiButton>
+        </form>
+      </details>
+      <UiState v-if="responseLoading && !response" kind="loading" title="Загружаем анкету" />
+      <UiAlert v-if="responseError" tone="error">{{ responseError }}</UiAlert>
+      <template v-if="response"><UiBadge v-if="response.is_synthetic" tone="warning">Синтетическая анкета</UiBadge><dl class="fe010-details fe010-panel"><dt>Сценарий</dt><dd><NuxtLink :to="`/scenarios/${response.scenario_id}`">Открыть сценарий</NuxtLink></dd><dt>Подготовка без / с ИИ</dt><dd>{{ response.prep_time_baseline_minutes }} / {{ response.prep_time_ai_minutes }} минут</dd><dt>Сокращение по расчёту сервера</dt><dd>{{ response.relative_time_saving_percent }}%</dd><dt>Ручные доработки</dt><dd>{{ response.manual_edit_percentage }}%</dd><dt>Культурный контекст</dt><dd>{{ response.cultural_context_used ? 'Использован' : 'Не использован' }} · Оценка {{ response.cultural_usefulness_score ?? 'не указана' }}</dd><dt>Отзыв</dt><dd>{{ response.feedback_text || 'Не оставлен' }}</dd></dl>
+        <UiAlert v-if="reviewReadError" tone="error">{{ reviewReadError }} Не удалось получить текущее заключение.</UiAlert><UiAlert v-else-if="!finding">Заключение по этой анкете ещё не добавлено.</UiAlert>
+        <section v-if="finding" class="fe010-panel fe010-form" role="status"><h3>Текущее заключение · версия {{ finding.finding_version }}</h3><p>Статус: {{ reviewLabels[finding.expert_audit_status] }} · Критических ошибок: {{ finding.critical_cultural_errors }}</p><p>{{ finding.methodological_remarks || 'Замечаний не указано' }}</p></section>
+        <details v-if="reviewVersions.length" class="fe010-panel research-disclosure"><summary>История версий · {{ reviewVersions.length }}</summary><article v-for="version in reviewVersions" :key="version.id" class="fe010-panel fe010-form"><h3>Версия {{ version.finding_version }} · {{ version.is_effective ? 'Действующая' : 'Историческая' }}</h3><p>{{ version.expert_name }} · {{ version.reviewed_at }}</p><p>{{ reviewLabels[version.expert_audit_status] }} · Критических ошибок: {{ version.critical_cultural_errors }}</p><p>{{ version.methodological_remarks || 'Без замечаний' }}</p></article></details><form class="fe010-panel fe010-form research-form" @submit.prevent="prepareReview"><h3>Добавить новую версию заключения</h3><UiSelect v-model="reviewStatus" label="Статус экспертизы" :options="reviewOptions" :disabled="pending" /><UiField :model-value="critical" label="Критические ошибки в культурном материале" type="number" min="0" step="1" required :disabled="pending" @update:model-value="critical = String($event)" /><UiTextarea v-model="remarks" label="Методические замечания" maxlength="5000" :disabled="pending" /><UiButton type="submit" :loading="pending" :disabled="!validReview || uncertain">Добавить заключение</UiButton></form>
       </template>
     </section>
     <UiAlert v-if="error" tone="error">{{ error.message }}</UiAlert><UiAlert v-if="uncertain" tone="warning">Автоматического повтора не было. Список перечитан, если сервер доступен. Для приглашения утраченный токен не восстанавливается; перевыпуск требует нового явного подтверждения. Для заключения сверяйте текущую версию и историю через GET. Новая отправка требует отдельного подтверждения.<UiButton variant="secondary" @click="mutation.reset()">Результат проверен — разрешить новое действие</UiButton></UiAlert>
     <UiModal v-model="confirmation" :title="action?.kind === 'create' ? 'Создать одноразовое приглашение?' : action?.kind === 'reissue' ? 'Перевыпустить приглашение?' : 'Отозвать приглашение?'"><p v-if="action?.participant">Участник: {{ action.participant.anonymous_code }}</p><p>{{ action?.kind === 'reissue' ? 'Прежний токен перестанет действовать. Новый токен будет показан один раз.' : action?.kind === 'revoke' ? 'Участник не сможет отправить анкету по этому приглашению. Обратная операция API отсутствует.' : 'Создаётся приглашение без персональных данных. Сохраните токен после ответа сервера.' }}</p><div class="actions"><UiButton variant="secondary" @click="confirmation = false">Отмена</UiButton><UiButton :loading="pending" @click="execute">Подтвердить действие</UiButton></div></UiModal>
-    <UiModal v-model="reviewConfirm" title="Добавить новую версию экспертизы?"><p v-if="reviewDraft">Анкета: {{ reviewDraft.id }} · Статус: {{ reviewDraft.body.expert_audit_status }} · Критических ошибок: {{ reviewDraft.body.critical_cultural_errors }}</p><p>Сервер создаст новую версию и заменит эффективное заключение. Старые версии сохранятся на сервере.</p><div class="actions"><UiButton variant="secondary" @click="reviewConfirm = false">Отмена</UiButton><UiButton :loading="pending" @click="saveReview">Подтвердить заключение</UiButton></div></UiModal>
+    <UiModal v-model="reviewConfirm" title="Добавить новую версию экспертизы?"><p v-if="reviewDraft">Анкета: {{ reviewDraft.id }} · Статус: {{ reviewLabels[reviewDraft.body.expert_audit_status] }} · Критических ошибок: {{ reviewDraft.body.critical_cultural_errors }}</p><p>Новое заключение станет текущим. Предыдущие версии будут доступны в истории.</p><div class="actions"><UiButton variant="secondary" @click="reviewConfirm = false">Отмена</UiButton><UiButton :loading="pending" @click="saveReview">Подтвердить заключение</UiButton></div></UiModal>
   </div>
 </template>
