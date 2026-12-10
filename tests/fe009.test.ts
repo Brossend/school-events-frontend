@@ -58,7 +58,15 @@ describe('FE009 UI',()=>{
  it('links to view, editor, and existing export dialog',()=>{const w=mount(RegistryCard,{props:{entry:registryEntry(),mutations:true},global});const links=w.findAll('a').map(a=>a.attributes('href'));expect(links).toContain(`/scenarios/${registryIds.one}`);expect(links).toContain(`/scenarios/${registryIds.one}/edit`);expect(links).toContain(`/scenarios/${registryIds.one}?export=1`);w.unmount()})
  it('shows archive restore, never a deleted-item restoration',()=>{const item=registryEntry();item.is_archived=true;item.status='archived';const w=mount(RegistryCard,{props:{entry:item,mutations:true},global});expect(w.text()).toContain('Восстановить');expect(w.text()).not.toContain('Восстановить удалённый');w.unmount()})
  it('renders empty, loading and error lists',()=>{for(const state of['empty','loading','error']){const p=registryPage();p.data=[];const w=mount(RegistryWorkspace,{props:{query:registryDefaults(),page:p,dialog:null,loading:state==='loading',error:state==='error'?new Error('Недоступно'):null},global});expect(w.text()).toContain(state==='empty'?'Первое событие':state==='loading'?'Загружаем сценарии':'Список недоступен');w.unmount()}})
- it('keeps search server-scoped and does not invent tab totals',()=>{const w=mount(RegistryFilters,{props:{query:registryDefaults()},global});expect(w.text()).toContain('применяются сервером');expect(w.text()).not.toContain('Все · 6');w.unmount()})
+ it('emits the search query and omits the scope notice and invented tab totals',async()=>{
+  const w=mount(RegistryFilters,{props:{query:registryDefaults()},global})
+  await w.get('input[type="search"]').setValue('Выставка')
+  await w.get('form').trigger('submit')
+  expect(w.emitted('change')).toEqual([[{q:'Выставка'}]])
+  expect(w.text()).not.toContain('применяются сервером')
+  expect(w.text()).not.toContain('Все · 6')
+  w.unmount()
+ })
  it('distinguishes deletion from archive and blocks denied action',()=>{const w=mount(RegistryActionDialog,{props:{dialog:{id:registryIds.one,title:registryEntry().title,action:'delete',phase:'blocked',message:'Есть подтверждение педагога. Удаление запрещено.'}},global});expect(w.text()).toContain('не архивирование');expect(w.findAll('button').some(b=>b.text()==='Удалить сценарий')).toBe(false);w.unmount()})
 })
 describe('FE009 P2 export download classification',()=>{

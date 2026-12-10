@@ -28,6 +28,6 @@ async function submit() {
       <UiField v-model="form.password_confirmation" label="Повторите пароль" name="password_confirmation" type="password" autocomplete="new-password" required :disabled="busy" :error="error?.field('password_confirmation')" />
       <UiAlert v-if="error" tone="error" role="alert">{{ error.message }}</UiAlert>
       <UiButton type="submit" :loading="busy">Зарегистрироваться</UiButton>
-    </form><p><NuxtLink to="/login">Уже зарегистрированы? Войти</NuxtLink></p>
+    </form><p class="auth-registration"><NuxtLink to="/login">Уже зарегистрированы? Войти</NuxtLink></p>
   </section>
 </template>

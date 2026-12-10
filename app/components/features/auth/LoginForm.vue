@@ -40,7 +40,7 @@ async function submit() {
         </UiField>
       </div>
       <div class="login-options">
-        <label class="remember"><input v-model="remember" type="checkbox" :disabled="auth.busy" aria-describedby="session-note">Запомнить меня на 30 дней</label>
+        <label class="remember"><input v-model="remember" type="checkbox" name="remember" :disabled="auth.busy" aria-describedby="session-note">Запомнить меня</label>
         <NuxtLink to="/forgot-password" class="text-button">Забыли пароль?</NuxtLink>
       </div>
       <div class="login-feedback" aria-live="polite">

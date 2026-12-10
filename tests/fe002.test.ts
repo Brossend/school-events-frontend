@@ -108,12 +108,25 @@ describe('calendar URL and supported API filters', () => {
     expect(wrapper.get('button[aria-label="Следующая страница"]').attributes('disabled')).toBeDefined()
     wrapper.unmount()
   })
-  it('supports selecting a real calendar day and keyboard movement', async () => {
-    const wrapper = mount(CalendarMonth, { props: { month: '2026-11', from: '2026-11-01', to: '2026-11-30' }, attachTo: document.body })
-    await wrapper.get('button[data-date="2026-11-04"]').trigger('click')
-    expect(wrapper.emitted('select')).toEqual([['2026-11-04']])
-    await wrapper.get('button[data-date="2026-11-04"]').trigger('keydown', { key: 'ArrowRight' })
-    expect(document.activeElement?.getAttribute('data-date')).toBe('2026-11-05')
+  it('selects individual events on the same day and leaves the day itself inert', async () => {
+    const annual = { event_type: 'regional', date_type: 'fixed_annual', fixed_month: 11, fixed_day: 4 }
+    const wrapper = mount(CalendarMonth, { props: {
+      month: '2026-11',
+      events: [
+        { ...annual, id: 'one', title: 'Первое событие' },
+        { ...annual, id: 'two', title: 'Второе событие' },
+      ],
+    } })
+    const day = wrapper.get('[data-date="2026-11-04"]')
+    await day.trigger('click')
+    expect(wrapper.emitted('select')).toBeUndefined()
+    const [first, second] = day.findAll('button')
+    await first!.trigger('click')
+    await second!.trigger('click')
+    expect(wrapper.emitted('select')).toEqual([['one'], ['two']])
+    await wrapper.setProps({ selectedId: 'two' })
+    expect(first!.attributes('aria-pressed')).toBe('false')
+    expect(second!.attributes('aria-pressed')).toBe('true')
     wrapper.unmount()
   })
 })
