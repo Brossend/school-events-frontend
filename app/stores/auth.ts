@@ -44,7 +44,7 @@ export const useAuthStore = defineStore('auth', () => {
     if (initialization) return initialization
     initialization = (async () => {
       bootstrapError.value = ''
-      try { await applyProfile(await nuxtApp.$api.request('get', '/auth/me', { tenant: false })) }
+      try { await applyProfile(await nuxtApp.$api.request('get', '/auth/me', { tenant: false, redirectOnUnauthorized: false })) }
       catch (error) {
         if (error instanceof ApiError && error.status === 401) clear()
         else bootstrapError.value = error instanceof Error ? error.message : 'Не удалось загрузить профиль.'

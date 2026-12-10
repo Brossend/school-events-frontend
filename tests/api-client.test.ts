@@ -88,6 +88,15 @@ describe('Sanctum API transport', () => {
     expect(onUnauthorized).toHaveBeenCalledOnce()
   })
 
+  it('lets the route guard handle an unauthenticated session check', async () => {
+    const onUnauthorized = vi.fn(), onError = vi.fn()
+    const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(json({}, 401))
+    const client = createApiClient({ origin: '', getSchoolId: () => undefined, getCookie: () => '', fetch, onUnauthorized, onError })
+    await expect(client.request('get', '/auth/me', { tenant: false, redirectOnUnauthorized: false })).rejects.toMatchObject({ status: 401 })
+    expect(onUnauthorized).not.toHaveBeenCalled()
+    expect(onError).not.toHaveBeenCalled()
+  })
+
   it('deduplicates concurrent CSRF initialization', async () => {
     let cookie = ''
     const fetch = vi.fn<typeof globalThis.fetch>().mockImplementation(async url => {

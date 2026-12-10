@@ -33,7 +33,7 @@ interface ClientConfig {
   onUnauthorized?: () => void
   onError?: (error: ApiError) => void
 }
-interface RequestOptions { schoolId?: string; tenant?: boolean; signal?: AbortSignal; headers?: Record<string, string>; reportError?: boolean }
+interface RequestOptions { schoolId?: string; tenant?: boolean; signal?: AbortSignal; headers?: Record<string, string>; reportError?: boolean; redirectOnUnauthorized?: boolean }
 
 export function readXsrf(cookie: string): string | undefined {
   const value = cookie.split(';').map(item => item.trim()).find(item => item.startsWith('XSRF-TOKEN='))?.slice(11)
@@ -99,7 +99,9 @@ export function createApiClient(config: ClientConfig) {
       if (cause instanceof DOMException && cause.name === 'AbortError') throw cause
       const error = cause instanceof ApiError ? cause : toApiError(0, null)
       const current = options.tenant === false || contextAtStart === config.getSchoolId()
-      if (current && error.status === 401) config.onUnauthorized?.()
+      if (current && error.status === 401) {
+        if (options.redirectOnUnauthorized !== false) config.onUnauthorized?.()
+      }
       else if (current && options.reportError !== false && error.status !== 422 && error.status !== 429) config.onError?.(error)
       throw error
     }
