@@ -10,6 +10,7 @@ import { parseAccepted, parseRun, parseScenario, parseRevision, runLabels } from
 import GenerationState from '../app/components/features/scenarios/GenerationState.vue'
 import ScenarioResult from '../app/components/features/scenarios/ScenarioResult.vue'
 import ScenarioJson from '../app/components/features/scenarios/ScenarioJson.vue'
+import ScenarioQualityNotice from '../app/components/features/scenarios/ScenarioQualityNotice.vue'
 import ScenarioCulturalClaims from '../app/components/features/scenarios/ScenarioCulturalClaims.vue'
 import ProvenanceStatus from '../app/components/features/provenance/ProvenanceStatus.vue'
 import UiAlert from '../app/components/ui/UiAlert.vue'
@@ -19,7 +20,7 @@ import UiCard from '../app/components/ui/UiCard.vue'
 import { useGenerationApi } from '../app/composables/useGenerationApi'
 import { useSchoolResource } from '../app/composables/useSchoolResource'
 const NuxtLink = defineComponent({ props: ['to'], setup: (props, { slots }) => () => h('a', { href: typeof props.to === 'string' ? props.to : props.to?.path }, slots.default?.()) })
-const global = { components: { NuxtLink, UiAlert, UiBadge, UiButton, UiCard, ScenarioJson, ScenarioCulturalClaims, ProvenanceStatus } }
+const global = { components: { NuxtLink, UiAlert, UiBadge, UiButton, UiCard, ScenarioJson, ScenarioQualityNotice, ScenarioCulturalClaims, ProvenanceStatus } }
 function storage() { const values = new Map<string, string>(); return { getItem: (k: string) => values.get(k) ?? null, setItem: (k: string, v: string) => { values.set(k, v) } } }
 const context = () => `author:${ids.school}:${ids.request}`
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals() })
@@ -56,6 +57,15 @@ describe('FE006 contracts and visible results', () => {
   it('refuses foreign school and mismatched revision', () => { expect(() => parseScenario({ data: scenario() }, 'foreign')).toThrow(); const value = scenario(); expect(() => parseRevision({ data: { ...value.revision, scenario_id: ids.run } }, value)).toThrow() })
   it.each(['queued', 'running', 'completed', 'failed', 'timed_out'] as const)('renders a distinct %s state and honest actions', status => { const w = mount(GenerationState, { props: { run: run(status) }, global }); expect(w.text()).toContain(runLabels[status]);expect(w.text()).not.toContain('>'+status+'<'); expect(w.text()).toContain('тестовом режиме');expect(w.text()).not.toContain('MockLlmProvider'); expect(w.find('[role=progressbar]').exists()).toBe(status === 'running'); expect(w.text()).not.toContain('100%'); if (status === 'completed') expect(w.get('a').attributes('href')).toBe(`/scenarios/${ids.scenario}`); if (status === 'queued') expect(w.text()).toContain('Выполнение ещё не началось.') })
   it('distinguishes polling network failure from generation failure', () => { const w = mount(GenerationState, { props: { run: run('running'), readError: 'Ошибка сети', pauseReason: 'network_limit' }, global }); expect(w.text()).toContain('Не удалось обновить состояние'); expect(w.text()).toContain('Генерация выполняется') })
+  it('keeps test-mode notice above retry actions and shows raw diagnostics only when enabled', async () => {
+    const failed = { ...run('failed'), error_message: 'generation_schema: Number must be greater than or equal to 2' }
+    const w = mount(GenerationState, { props: { run: failed }, global })
+    expect(w.text().indexOf('тестовом режиме')).toBeLessThan(w.text().indexOf('Перейти к новой попытке'))
+    expect(w.text()).not.toContain('generation_schema')
+    await w.setProps({ showDiagnostics: true })
+    expect(w.text()).toContain('generation_schema')
+    w.unmount()
+  })
   it('renders every pedagogical section, material and timing from server content', () => { const w = mount(ScenarioResult, { props: { scenario: scenario() }, global }); for (const text of ['Цель и ожидаемый результат', 'Подготовка педагога', 'Ход мероприятия', 'Роли и участие каждого', 'Материалы и задания', 'Методические рекомендации', 'Культурные сведения', 'Хранитель идей', 'Карточка группы', 'Рабочий лист', 'Сохраняйте время на рефлексию', '10–35 мин', '35–45 мин', 'тестовом режиме']) expect(w.text()).toContain(text); expect(w.findAll('nav a')).toHaveLength(7); expect(w.findAll('textarea,input')).toHaveLength(0); expect(w.find('a[download]').exists()).toBe(false) })
   it('never promotes passed moderation to cultural proof', () => { const w = mount(ScenarioResult, { props: { scenario: scenario() }, global }); expect(w.text()).toContain('Автоматическая проверка пройдена'); expect(w.text()).toContain('Культурный факт требует проверки'); expect(w.text()).toContain('Прикреплённых серверных доказательств нет.') })
   it('requires attached evidence even if an inconsistent claim says verified', () => { const s = scenario(); s.revision!.content_payload.cultural_claims = [{ claim_text: 'Нет доказательств', server_verification_status: 'verified_authentic', evidence_records: [] }]; const w = mount(ScenarioResult, { props: { scenario: s }, global }); expect(w.text()).toContain('Культурный факт требует проверки'); expect(w.text()).not.toContain('Снимок: сервер сопоставил') })
