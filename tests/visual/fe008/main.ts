@@ -25,7 +25,7 @@ const root=defineComponent({setup:()=>()=>h('main',{style:'padding:24px 12px;min
  ...(state==='blocked'?[h(UiAlert,{tone:'error'},()=> 'Fixture: EXPORT_BLOCKED_BY_PROVENANCE_REVOCATION. Скачивание заблокировано: рецензия на первоисточник отозвана. Требуется повторная проверка сценария.'),h('a',{href:'#review'},'Перейти к проверке и согласованию')]:[]),
  ...(state==='selection'?[h(ExportFormatPicker,{modelValue:format.value,'onUpdate:modelValue':(v:ExportFormat)=>{format.value=v}}),h(UiButton,{},()=> 'Создать экспорт')]:[]),
  ...(['waiting','ready','error'].includes(state)?[h(ExportJobState,{job:exportJob(state==='waiting'?'processing':state==='error'?'failed':'ready'),entry:entries[0]})]:[]),
- ...(['history','blocked'].includes(state)?[h(ExportHistory,{entries,version:1})]:[])
+ ...(['history','blocked'].includes(state)?[h(ExportHistory,{entries})]:[])
  ])])
 ])})
 const app=createApp(root);for(const[name,c]of Object.entries({UiBadge,UiAlert,UiButton,UiCard,UiState}))app.component(name,c);app.mount('#app')

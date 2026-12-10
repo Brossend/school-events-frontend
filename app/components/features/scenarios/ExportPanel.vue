@@ -6,7 +6,22 @@ const props=defineProps<{ scenarioId:string; revisionId:string; version:number; 
 const context=()=>({user:auth.user?.id??'',school:auth.tenant?.school_id??'',scenario:props.scenarioId,revision:props.revisionId,version:props.version})
 const saver=createExportBlobSaver(),ctrl=createExportController(useExportApi({...context()}),context,{getItem:key=>localStorage.getItem(key),setItem:(key,value)=>localStorage.setItem(key,value)},saver.save)
 const {format,receipt,snapshot,history,job,error,pending,pause,gate,activeEntry,storageBlocked,downloaded}=ctrl
-const newAllowed=computed(()=>!!receipt.value?.jobId&&history.value.some(e=>e.id===receipt.value?.jobId&&['ready','failed'].includes(e.status)))
+const jobPanel = useTemplateRef<HTMLElement>('jobPanel')
+const newAllowed = computed(() => !!receipt.value?.jobId && history.value.some(entry => entry.id === receipt.value?.jobId && ['ready', 'failed'].includes(entry.status)))
+const accepted = computed(() => receipt.value?.phase === 'accepted' && !!receipt.value.jobId)
+const showingAccepted = computed(() => accepted.value && receipt.value?.jobId === job.value?.id)
+const createBlocked = computed(() => props.disabled || !!gate.value || storageBlocked.value)
+const needsReview = computed(() => {
+  const document = snapshot.value?.document
+  return !!document && !!gate.value && document.revision.is_current && !document.archived
+})
+async function showHistoryJob(id: string) {
+  await ctrl.show(id)
+  if (job.value?.id === id) {
+    await nextTick()
+    jobPanel.value?.focus()
+  }
+}
 function visibility(){ctrl.setVisible(!document.hidden&&open.value)}
 watch(open,value=>{if(value){visibility();void ctrl.open()}else{ctrl.reset();saver.clear()}})
 watch(()=>[auth.user?.id,auth.tenant?.school_id,props.revisionId,props.version],()=>{open.value=false;ctrl.reset();saver.clear()},{flush:'sync'})
@@ -14,4 +29,35 @@ onMounted(()=>{document.addEventListener('visibilitychange',visibility);if(props
 watch(()=>props.autoOpen,value=>{if(value)open.value=true})
 onBeforeUnmount(()=>{document.removeEventListener('visibilitychange',visibility);ctrl.reset();saver.clear()})
 </script>
-<template><div class="export-entry"><UiButton variant="secondary" @click="open=true"><img src="/icons/fe008/download.svg" width="17" height="17" alt="">Скачать материалы</UiButton><UiModal v-model="open" title="Экспорт сценария"><div class="export-workspace"><p class="muted">Версия {{ version }} · выберите формат</p><UiAlert v-if="error" tone="error"><strong>{{ teacherText(error.message) }}</strong><p>Проверьте состояние документа и условия допуска. Новое задание автоматически не создаётся.</p></UiAlert><UiAlert v-if="gate || disabled" tone="warning">{{ disabled?'Сначала сохраните изменения и завершите действие в редакторе.':gate }}</UiAlert><NuxtLink v-if="gate || error" :to="{ path: `/scenarios/${scenarioId}`, query: { review: '1' } }" @click="open=false">Перейти к проверке и согласованию</NuxtLink><UiState v-if="pending==='history' && !snapshot" kind="loading" title="Загружаем ревизию, модерацию и историю" /><template v-if="snapshot"><p class="muted">Критические замечания: {{ snapshot.verification.p0 }} · Требуют внимания: {{ snapshot.verification.p1 }}. При изменении источников потребуется повторная проверка и подтверждение. Доступность экспорта проверяется заново.</p><ExportFormatPicker :model-value="format" :disabled="!!pending" @update:model-value="ctrl.select" /><UiAlert v-if="receipt?.phase==='uncertain'" tone="warning">Результат запуска неизвестен. Обновите историю; при восстановлении будет использован тот же ключ. Повторный документ автоматически не создаётся.</UiAlert><div class="export-actions"><UiButton :disabled="!!pending || !!gate || disabled || storageBlocked" :loading="pending==='create'" @click="ctrl.create(false)">{{ receipt?.phase==='accepted'?'Открыть созданное задание':receipt?.phase==='uncertain'?'Проверить прежнее задание':'Создать экспорт' }}</UiButton><UiButton v-if="newAllowed" variant="secondary" :disabled="!!pending || !!gate || disabled || storageBlocked" @click="ctrl.create(true)">Создать новый файл этого формата</UiButton></div><ExportJobState v-if="job" :job="job" :entry="activeEntry" :busy="!!pending" :read-error="error?.message" :pause="pause" @download="ctrl.download" @refresh="ctrl.resume" /><p v-if="downloaded" role="status">Документ передан браузеру для сохранения: {{ downloaded }}</p><ExportHistory :entries="history" :version="version" :busy="!!pending" @refresh="ctrl.refresh" @show="ctrl.show" @download="ctrl.download" /></template><UiButton v-if="!snapshot && !pending" @click="ctrl.open">Перечитать данные</UiButton><p class="muted">Закрытие окна останавливает наблюдение в этой вкладке. Уже принятое сервером задание продолжает выполняться.</p></div></UiModal></div></template>
+<template>
+  <div class="export-entry">
+    <UiButton variant="secondary" @click="open = true"><img src="/icons/fe008/download.svg" width="17" height="17" alt="">Скачать материалы</UiButton>
+    <UiModal v-model="open" class="export-modal" title="Экспорт сценария">
+      <div class="export-workspace">
+        <p class="export-version">Версия {{ version }}</p>
+        <UiAlert v-if="error" tone="error">{{ teacherText(error.message) }}</UiAlert>
+        <UiState v-if="!snapshot && pending" kind="loading" title="Загружаем файлы" />
+        <template v-else-if="snapshot">
+          <div v-if="gate || disabled" class="export-block">
+            <UiAlert tone="warning">{{ disabled ? 'Сначала сохраните изменения.' : gate }}</UiAlert>
+            <NuxtLink v-if="needsReview && !disabled" :to="{ path: `/scenarios/${scenarioId}`, query: { review: '1' } }" @click="open = false">К проверке и подтверждению</NuxtLink>
+          </div>
+          <ExportFormatPicker :model-value="format" :disabled="!!pending" @update:model-value="ctrl.select" />
+          <UiAlert v-if="receipt?.phase === 'uncertain'" tone="warning">Статус запроса неизвестен. Проверьте прежний запрос, чтобы избежать дубля.</UiAlert>
+          <div v-if="!showingAccepted" class="export-actions export-create">
+            <UiButton :loading="pending === 'create'" :disabled="!!pending || (!accepted && createBlocked)" @click="ctrl.create(false)">
+              {{ accepted ? 'Показать статус' : receipt?.phase === 'uncertain' ? 'Проверить запрос' : 'Сформировать файл' }}
+            </UiButton>
+          </div>
+          <div v-if="job" ref="jobPanel" tabindex="-1">
+            <ExportJobState :job="job" :entry="activeEntry" :busy="!!pending || disabled" :pause="pause" @download="ctrl.download" @refresh="ctrl.resume" />
+          </div>
+          <p v-if="downloaded" class="export-downloaded" role="status">Скачивание началось.</p>
+          <button v-if="newAllowed && !createBlocked" type="button" class="text-button export-repeat" :disabled="!!pending" @click="ctrl.create(true)">Сформировать заново</button>
+          <ExportHistory :entries="history" :busy="!!pending || disabled" @refresh="ctrl.refresh" @show="showHistoryJob" @download="ctrl.download" />
+        </template>
+        <UiButton v-else variant="secondary" @click="ctrl.open">Повторить загрузку</UiButton>
+      </div>
+    </UiModal>
+  </div>
+</template>

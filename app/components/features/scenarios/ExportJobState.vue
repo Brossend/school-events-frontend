@@ -1,8 +1,28 @@
 <script setup lang="ts">
 import { teacherText } from '~/utils/teacher-language'
 import type { ExportEntry, ExportJobState } from '~/types/exports'
-import { exportLabels } from '~/utils/export-data'
-defineProps<{ job: ExportJobState; entry?: ExportEntry | null; busy?: boolean; readError?: string; pause?: string }>()
+import { exportLabels, formatSize, unavailableReason } from '~/utils/export-data'
+
+defineProps<{ job: ExportJobState; entry?: ExportEntry | null; busy?: boolean; pause?: string }>()
 defineEmits<{ download: [id: string]; refresh: [] }>()
 </script>
-<template><section class="export-job" :class="`export-job--${job.status}`" aria-labelledby="export-job-heading"><div class="export-status"><span aria-hidden="true">{{ job.status==='ready'?'✓':job.status==='failed'?'!':'⋯' }}</span><div><UiBadge :tone="job.status==='ready'?'success':job.status==='failed'?'warning':'neutral'">{{ exportLabels[job.status] }}</UiBadge><h3 id="export-job-heading" aria-live="polite">{{ exportLabels[job.status] }}</h3><p v-if="job.status==='queued'">Задание принято в очередь. Обработка ещё не началась.</p><p v-else-if="job.status==='processing'">Сервер подготавливает документ. Процент готовности не сообщается.</p><p v-else-if="job.status==='ready'">Документ сформирован сервером. Допуск будет повторно проверен при скачивании.</p><p v-else>{{ job.error_message ? teacherText(job.error_message) : 'Сервер не смог сформировать документ. Проверьте состояние и условия допуска.' }}</p></div></div><div v-if="job.status==='processing'" class="export-indeterminate" role="progressbar" aria-label="Подготовка документа без известного процента"><span /></div><p v-if="job.file_name" class="export-file-name">{{ job.file_name }}</p><UiAlert v-if="readError" tone="warning">Последнее действие не выполнено: {{ teacherText(readError) }}</UiAlert><p v-if="pause" role="status">{{ pause }}</p><p v-if="job.status==='ready' && !entry?.is_downloadable" class="text-warning">Скачивание сейчас недоступно по данным истории. Актуализируйте ревизию, источники и согласование.</p><div class="export-actions"><UiButton v-if="job.status==='ready'" :disabled="busy || !entry?.is_downloadable || !entry?.artifact" @click="$emit('download',job.id)"><img src="/icons/fe008/download.svg" width="17" height="17" alt="">Скачать документ</UiButton><UiButton variant="secondary" :disabled="busy" @click="$emit('refresh')">Обновить состояние</UiButton></div></section></template>
+
+<template>
+  <section class="export-job" :class="`export-job--${job.status}`" aria-label="Состояние файла">
+    <div class="export-job-body">
+      <div class="export-history-info" aria-live="polite">
+        <strong>{{ exportLabels[job.status] }}</strong>
+        <p v-if="job.status === 'failed' && job.error_message">{{ teacherText(job.error_message) }}</p>
+        <template v-if="job.status === 'ready'">
+          <p v-if="job.file_name">{{ job.file_name }}</p>
+          <p v-if="job.file_size_bytes != null" class="export-meta">{{ formatSize(job.file_size_bytes) }}</p>
+          <p v-if="entry?.status !== 'ready' || !entry.is_downloadable || !entry.artifact" class="text-warning">{{ (entry && unavailableReason(entry)) || 'Скачивание недоступно.' }}</p>
+        </template>
+      </div>
+      <UiButton v-if="job.status === 'ready'" :disabled="busy || entry?.status !== 'ready' || !entry.is_downloadable || !entry.artifact" @click="$emit('download', job.id)">Скачать</UiButton>
+      <button v-else type="button" class="text-button" :disabled="busy" @click="$emit('refresh')">Обновить статус</button>
+    </div>
+    <div v-if="job.status === 'processing'" class="export-indeterminate" role="progressbar" aria-label="Подготовка файла"><span /></div>
+    <p v-if="pause" class="muted" role="status">{{ pause }}</p>
+  </section>
+</template>
