@@ -132,7 +132,7 @@ onBeforeUnmount(() => { window.removeEventListener('beforeunload', beforeUnload)
         <details class="revision-history">
           <summary>История версий</summary>
           <form class="editor-actions" @submit.prevent="editor.history(Number(historyVersion))">
-            <UiField v-model="historyVersion" label="Номер версии" type="number" min="1" required />
+            <UiField :model-value="historyVersion" label="Номер версии" type="number" min="1" required @update:model-value="historyVersion = String($event)" />
             <UiButton type="submit" :disabled="!!busy || dirty || !!uncertain" variant="secondary">Открыть версию</UiButton>
             <UiButton v-if="!doc.revision.is_current" :disabled="!!busy || dirty || !!uncertain" variant="secondary" @click="editor.load">Вернуться к текущей</UiButton>
           </form>
