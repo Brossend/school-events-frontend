@@ -1,12 +1,21 @@
 <script setup lang="ts">
 import { teacherText } from '~/utils/teacher-language'
+import type { ScenarioResult } from '~/types/generation'
 definePageMeta({ access: { tenant: true } })
 useHead({ title: 'Просмотр сценария · Школьные события' })
-const api = useGenerationApi(), route = useRoute(), auth = useAuthStore()
+const api = useGenerationApi(), route = useRoute(), router = useRouter(), auth = useAuthStore()
 // Scope resource reads to identity; section navigation stays inside the result.
 const resourceKey = computed(() => JSON.stringify([route.params.id, route.query.run, auth.user?.id]))
 const { data, error, pending, refresh } = useSchoolResource(signal => api.scenario(String(route.params.id), auth.tenant!.school_id, signal, typeof route.query.run === 'string' ? route.query.run : undefined), () => resourceKey.value)
 const sourceId = ref<string | null>(null), inspectorOpen = ref(false)
+const reviewed = shallowRef<ScenarioResult | null>(null)
+const shown = computed(() => reviewed.value?.revision?.id === data.value?.revision?.id ? reviewed.value ?? data.value : data.value)
+watch(data, () => { reviewed.value = null })
+function clearReviewQuery() {
+  const query = { ...route.query }
+  delete query.review
+  void router.replace({ query })
+}
 function inspect(id: string) { sourceId.value = id; inspectorOpen.value = true }
 watch(() => [route.params.id, auth.user?.id, auth.tenant?.school_id], () => { sourceId.value = null; inspectorOpen.value = false })
 </script>
@@ -17,12 +26,13 @@ watch(() => [route.params.id, auth.user?.id, auth.tenant?.school_id], () => { so
       <NuxtLink to="/events">← Мои мероприятия</NuxtLink>
       <UiState kind="error" title="Сценарий недоступен" :description="teacherText(error.message)"><UiButton @click="refresh">Повторить чтение</UiButton></UiState>
     </UiCard>
-    <ScenarioResult v-else-if="data" :scenario="data" :school-name="auth.tenant?.school_name" :show-diagnostics="auth.systemRole === 'system_admin'" @inspect="inspect">
+    <ScenarioResult v-else-if="data && shown" :scenario="shown" :school-name="auth.tenant?.school_name" :show-diagnostics="auth.systemRole === 'system_admin'" @inspect="inspect">
       <template #navigation><NuxtLink to="/events" class="scenario-back">← Мои мероприятия</NuxtLink></template>
       <template #actions>
         <div class="scenario-main-actions">
           <NuxtLink v-if="['teacher', 'school_admin'].includes(auth.tenant?.role ?? '')" :to="`/scenarios/${data.id}/edit`" class="ui-button ui-button--primary">Редактировать</NuxtLink>
           <ExportPanel v-if="data.revision" :key="`${auth.user?.id}:${auth.tenant?.school_id}:${data.revision.id}`" :auto-open="route.query.export === '1'" :scenario-id="data.id" :revision-id="data.revision.id" :version="data.revision.version_number" />
+          <ScenarioReviewActions v-if="data.revision && ['teacher', 'school_admin'].includes(auth.tenant?.role ?? '')" :id="data.id" :key="`review:${auth.user?.id}:${auth.tenant?.school_id}:${data.revision.id}`" :revision-id="data.revision.id" :auto-open="route.query.review === '1'" @updated="reviewed = $event" @auto-opened="clearReviewQuery" @stale="refresh" />
         </div>
         <details class="scenario-more">
           <summary>Другие действия</summary>

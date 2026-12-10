@@ -72,7 +72,7 @@ describe('UX001 scenario presentation regressions', () => {
     await w.get('input[type=search]').setValue('День науки'); await w.get('input[type=search]').trigger('keydown', { key: 'Enter' })
     expect(w.text()).toContain('01 / Выберите событие'); expect(w.find('.constructor-errors').exists()).toBe(false); w.unmount()
   })
-  it('routes server errors across steps and focuses custom resources instead of unrelated checkboxes', async () => {
+  it('focuses the first server error and keeps later step errors beside their fields', async () => {
     const request = vi.fn().mockRejectedValue(new ApiError(422, 'VALIDATION', 'Проверьте DTO', [{ field: 'participants_count', message: 'Уточните participants_count' }, { field: 'available_resources.0', message: 'Уточните available_resources[0]' }]))
     const w = constructor(request)
     await w.get('#field-custom_event_title').setValue('День науки'); await w.get('form').trigger('submit')
@@ -81,8 +81,10 @@ describe('UX001 scenario presentation regressions', () => {
     await w.get('input[value=mutual_aid]').setValue(true); await w.get('form').trigger('submit'); expect(w.get('button[type=submit]').text()).toBe('Сохранить условия')
     await w.get('form').trigger('submit'); await flushPromises()
     expect(w.text()).not.toContain('DTO'); expect(w.text()).not.toContain('participants_count')
-    await w.get('.constructor-errors a[href="#field-available_resources"]').trigger('click'); await flushPromises()
-    expect(w.text()).toContain('04 / Цели и ресурсы'); expect(document.activeElement?.id).toBe('field-custom_resources')
+    expect(w.text()).not.toContain('Проверьте поля')
+    expect(document.activeElement?.id).toBe('field-participants_count')
+    await w.findAll('nav button')[3]!.trigger('click'); await flushPromises()
+    expect(w.text()).toContain('04 / Цели и ресурсы')
     expect(w.get('#field-custom_resources').attributes('aria-invalid')).toBe('true'); w.unmount()
   })
 })

@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import type { JsonValue, ScenarioResult } from '~/types/generation'
 import { moderationLabel } from '~/utils/generation'
-const props = defineProps<{ scenario: ScenarioResult; schoolName?: string; showDiagnostics?: boolean }>()
+const props = defineProps<{ scenario: ScenarioResult; schoolName?: string; showDiagnostics?: boolean; hideModeration?: boolean }>()
 defineEmits<{ inspect: [id: string] }>()
 const revision = computed(() => props.scenario.revision), content = computed(() => revision.value?.content_payload ?? {})
 const audience = computed(() => { const value = content.value.target_audience; return value && typeof value === 'object' && !Array.isArray(value) ? value : {} })
@@ -30,6 +30,7 @@ function range(index: number) { const from = stages.value.slice(0, index).reduce
       </dl>
     </header>
     <div v-if="$slots.actions" class="scenario-toolbar"><slot name="actions" /></div>
+    <slot name="after-actions" />
 
     <details v-if="showDiagnostics" class="scenario-diagnostics">
       <summary>Техническая диагностика</summary>
@@ -59,7 +60,7 @@ function range(index: number) { const from = stages.value.slice(0, index).reduce
           <section id="scenario-sources" tabindex="-1"><h2>Культурные сведения, источники и доказательства</h2><ScenarioCulturalClaims :value="content.cultural_claims" @inspect="$emit('inspect', $event)" /></section>
         </div>
       </div>
-      <section id="scenario-review" class="scenario-review" tabindex="-1">
+      <section v-if="!hideModeration" id="scenario-review" class="scenario-review" tabindex="-1">
         <slot name="moderation">
           <UiCard><h3>Проверка материала</h3><p>{{ moderationLabel(revision.moderation_status) }}</p><p v-if="revision.moderation_state?.p0_violations_count != null">Критические замечания: {{ revision.moderation_state.p0_violations_count }}</p><p v-if="revision.moderation_state?.p1_violations_count != null">Прочие замечания: {{ revision.moderation_state.p1_violations_count }}</p><p v-if="revision.moderation_state?.moderator_notes">{{ revision.moderation_state.moderator_notes }}</p><p>Общий статус проверки не удостоверяет каждое культурное утверждение.</p></UiCard>
         </slot>
