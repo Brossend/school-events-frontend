@@ -5,6 +5,8 @@
 @media(max-width:600px){.constructor-steps button{font-size:9px;justify-items:center;text-align:center;overflow-wrap:normal}.constructor-steps{gap:5px}}
 
 .constructor-choice label, .constructor-summary { overflow-wrap: anywhere; }
+#constructor-step { scroll-margin-block: 20px; }
+@media (min-width: 1101px) { .constructor-summary { position: sticky; top: 24px; } }
 .constructor-fields fieldset > .muted + .constructor-choice { margin-top: 12px; }
 .constructor-steps button:focus-visible, .constructor-choice label:has(input:focus-visible), .constructor-grades label:has(input:focus-visible) { outline: 3px solid #08784f; outline-offset: 3px; }
 @media (max-width: 600px) { .constructor-steps { display: flex; flex-wrap: wrap; gap: 12px; } .constructor-steps button { flex: 1 1 80px; min-height: 44px; font-size: 12px; } }

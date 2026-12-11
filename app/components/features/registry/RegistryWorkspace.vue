@@ -19,7 +19,7 @@ defineEmits<{change:[patch:Partial<RegistryQuery>];refresh:[];action:[entry:Regi
       <UiButton variant="secondary" :disabled="loading || busy" @click="$emit('refresh')">Обновить список</UiButton>
     </div>
 
-    <div v-stable-loading="!!loading" class="registry-results ui-refresh-region">
+    <div v-stable-loading="!!loading" class="registry-results ui-refresh-region" role="region" aria-label="Сценарии" tabindex="-1">
       <UiRefreshStatus v-if="loading && page" />
       <UiState v-if="loading && !page" kind="loading" layout="cards" title="Загружаем сценарии" />
       <UiCard v-else-if="error">
@@ -49,10 +49,6 @@ defineEmits<{change:[patch:Partial<RegistryQuery>];refresh:[];action:[entry:Regi
       </template>
     </div>
 
-    <UiAlert class="registry-advice">
-      <img src="/icons/fe009/info.svg" width="20" height="20" alt="">
-      <div><strong>Материал проверяет педагог</strong><p>Перед использованием откройте сценарий и проверьте его допуск и источники.</p></div>
-    </UiAlert>
     <RegistryActionDialog :dialog="dialog" :busy="busy" @close="$emit('close')" @confirm="$emit('confirm')" @reconcile="$emit('reconcile')" @prepare-again="$emit('prepareAgain')" />
   </div>
 </template>

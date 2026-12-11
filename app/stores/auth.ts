@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
-import { watch } from 'vue'
+import { shallowRef, watch } from 'vue'
 import type { LoginInput, SessionProfile, Tenant } from '~/types/auth'
+import type { RegistryQuery } from '~/types/registry'
 import { ApiError } from '~/utils/api-error'
 import { parseSessionProfile } from '~/utils/session'
 import { createListSnapshots } from '~/utils/list-snapshots'
@@ -18,8 +19,9 @@ export const useAuthStore = defineStore('auth', () => {
   const systemRole = computed(() => user.value?.system_role ?? 'none')
   const needsSchool = computed(() => authenticated.value && schools.value.length > 0 && !tenant.value)
   const snapshots = createListSnapshots()
+  const registryViewport = shallowRef<{ query: RegistryQuery; top: number; scenario: string } | null>(null)
   watch(() => JSON.stringify([user.value?.id, tenant.value?.school_id, tenant.value?.role, systemRole.value]),
-    snapshots.clear, { flush: 'sync' })
+    () => { snapshots.clear(); registryViewport.value = null }, { flush: 'sync' })
   let initialization: Promise<void> | undefined
   let schoolSelection = 0
 
@@ -75,5 +77,5 @@ export const useAuthStore = defineStore('auth', () => {
       await navigateTo('/login')
     } finally { busy.value = false }
   }
-  return { profile, user, schools, tenant, initialized, busy, bootstrapError, authenticated, systemRole, needsSchool, clear, initialize, login, logout, selectSchool, listSnapshots: snapshots.list }
+  return { profile, user, schools, tenant, initialized, busy, bootstrapError, authenticated, systemRole, needsSchool, registryViewport, clear, initialize, login, logout, selectSchool, listSnapshots: snapshots.list }
 })

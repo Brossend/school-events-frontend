@@ -54,8 +54,10 @@ const yesNo = [{ value: 'yes', label: 'Да' }, { value: 'no', label: 'Нет' }
       <section class="research-question-group">
         <h2>Что пригодилось</h2>
         <UiSelect v-model="personalized" label="Выбрали персонализированный сценарий?" :options="yesNo" placeholder="Выберите ответ" :disabled="pending || uncertain" required />
-        <UiSelect v-model="cultural" label="Использовали культурный контекст?" :options="yesNo" placeholder="Выберите ответ" :disabled="pending || uncertain" required />
-        <UiSelect v-if="cultural === 'yes'" v-model="usefulness" class="motion-reveal" label="Полезность культурного контекста" :options="[1,2,3,4,5].map(n => ({value:String(n),label:`${n} из 5`}))" placeholder="Оцените полезность" :disabled="pending || uncertain" required />
+        <div class="fe010-form-grid questionnaire-context">
+          <UiSelect v-model="cultural" label="Использовали культурный контекст?" :options="yesNo" placeholder="Выберите ответ" :disabled="pending || uncertain" required />
+          <UiSelect v-if="cultural === 'yes'" v-model="usefulness" label="Полезность культурного контекста" :options="[1,2,3,4,5].map(n => ({value:String(n),label:`${n} из 5`}))" placeholder="Оцените полезность" :disabled="pending || uncertain" required />
+        </div>
         <UiTextarea v-model="feedback" label="Отзыв (необязательно)" :maxlength="5000" :disabled="pending || uncertain" hint="Не указывайте ФИО и персональные сведения учащихся." />
       </section>
       <UiAlert v-if="error" tone="error">{{ error.message }}<p v-if="uncertain">Подтверждение отправки не получено. Перед новой попыткой обратитесь к организатору; не отправляйте анкету повторно.</p></UiAlert>

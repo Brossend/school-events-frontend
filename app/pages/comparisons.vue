@@ -14,6 +14,12 @@ const testBackend = comparisonsTestBackend(config.public.apiOrigin)
 const c = createComparisonsController({ request: (...args) => api.forContext().request(...args), list: (...args) => api.forContext().list(...args), show: (...args) => api.forContext().show(...args), variants: (...args) => api.forContext().variants(...args), create: (...args) => api.forContext().create(...args), select: (...args) => api.forContext().select(...args) }, api.context)
 const { history, comparison, variantData, request, pending, error, confirmation, uncertain } = c
 const requestId = ref(''), type = ref<ComparisonType>('universal_vs_personalized'), selected = ref<VariantKey | null>(null)
+const activeVariant = ref<VariantKey>('A')
+const choosing = ref(false)
+const variantOptions = computed(() => variantData.value?.variants ?? comparison.value?.variants ?? [])
+watch(variantOptions, options => {
+  if (options.length && !options.some(variant => variant.variant_key === activeVariant.value)) activeVariant.value = options[0]!.variant_key
+})
 const canMutate = computed(() => ['teacher', 'school_admin'].includes(api.context().role))
 const typeOptions = Object.entries(comparisonTypes).map(([value, label]) => ({ value, label }))
 const differences = computed(() => comparison.value ? Object.entries(comparison.value.differences_summary).filter(([, value]) => value && typeof value === 'object' && !Array.isArray(value) && 'variant_a' in value && 'variant_b' in value) : [])
@@ -86,6 +92,8 @@ function openComparison(id: string) {
   screen.value = 'detail'
   activeId.value = id
   selected.value = null
+  activeVariant.value = 'A'
+  choosing.value = false
   if (uncertain.value === 'selection' && selectionToCheck.value === id) return c.reconcile()
   return c.show(id)
 }
@@ -98,6 +106,7 @@ async function createComparison() {
   if (key !== contextKey() || screen.value !== 'create' || !comparison.value || comparison.value.id === previous) return
   activeId.value = comparison.value.id
   selected.value = null
+  activeVariant.value = 'A'
   screen.value = 'detail'
 }
 
@@ -109,6 +118,8 @@ watch([contextKey, () => route.query.request], async ([, id], _, onCleanup) => {
   activeId.value = ''
   selectionToCheck.value = ''
   selected.value = null
+  activeVariant.value = 'A'
+  choosing.value = false
   sourceTitle.value = ''
   search.value = ''
   requestId.value = typeof id === 'string' ? id : ''
@@ -123,28 +134,29 @@ watch([contextKey, () => route.query.request], async ([, id], _, onCleanup) => {
 let pollTimer: ReturnType<typeof setInterval> | undefined
 onMounted(() => { pollTimer = setInterval(() => { if (screen.value === 'detail' && comparison.value?.status === 'pending' && !pending.value && !error.value) void c.reconcile() }, 3000) })
 onBeforeUnmount(() => { if (pollTimer) clearInterval(pollTimer); cancelSource(); c.reset() })
-function confirmSelection() {
+async function confirmSelection() {
   selectionToCheck.value = comparison.value?.id ?? ''
-  return c.confirm()
+  choosing.value = false
+  await c.confirm()
 }
-async function choose(key: VariantKey) {
+function choose(key: VariantKey) {
   selected.value = key
-  await nextTick()
-  document.getElementById('comparison-selection')?.querySelector('textarea')?.focus()
+  choosing.value = true
 }
 </script>
 <template>
   <div class="comparisons-page fe010 fe010-page">
     <ResearchNavigation />
-    <div v-if="screen !== 'list'">
-      <UiButton variant="secondary" :disabled="!!pending" @click="showList">К списку сравнений</UiButton>
-    </div>
     <header class="research-heading">
       <div class="fe010-heading">
         <h1>{{ screen === 'create' ? 'Новое сравнение' : screen === 'detail' && comparison ? comparisonTypes[comparison.comparison_type] : 'Сравнение сценариев' }}</h1>
         <p v-if="screen === 'list'">Сравните два варианта одного мероприятия.</p>
       </div>
       <UiButton v-if="screen === 'list' && canMutate" :disabled="!!pending || uncertain === 'selection'" @click="start">Новое сравнение</UiButton>
+      <div v-if="screen !== 'list'" class="comparison-actions">
+        <UiButton v-if="screen === 'detail' && comparison" variant="secondary" :disabled="!!pending" @click="c.reconcile">Обновить сравнение</UiButton>
+        <UiButton variant="secondary" :disabled="!!pending" @click="showList">К списку сравнений</UiButton>
+      </div>
     </header>
 
     <UiAlert v-if="testBackend" tone="warning">Тестовый контур. Новые сравнения помечаются как синтетические.</UiAlert>
@@ -236,7 +248,6 @@ async function choose(key: VariantKey) {
         <div class="comparison-actions">
           <UiBadge>{{ comparisonStatus(comparison.status) }}</UiBadge>
           <UiBadge v-if="comparison.is_synthetic">Синтетические данные</UiBadge>
-          <UiButton variant="secondary" :disabled="!!pending" @click="c.reconcile">Обновить сравнение</UiButton>
         </div>
         <UiState v-if="comparison.status === 'pending'" kind="loading" title="Готовим два варианта" description="Статус обновится автоматически." />
         <UiState v-else-if="comparison.status === 'failed'" kind="error" title="Сравнение не создано" description="Можно вернуться к списку и запустить новое сравнение." />
@@ -257,21 +268,24 @@ async function choose(key: VariantKey) {
             </dl>
           </section>
           <ScenarioQualityNotice :review="comparison.quality_review?.B" />
-          <div class="comparison-grid">
+          <div v-if="variantOptions.length > 1" class="view-switch comparison-variant-switch" role="group" aria-label="Какой вариант показать">
+            <button v-for="variant in variantOptions" :key="variant.variant_key" type="button" :aria-pressed="activeVariant === variant.variant_key" @click="activeVariant = variant.variant_key">Вариант {{ variant.variant_key }}</button>
+          </div>
+          <div class="comparison-grid" :data-active-variant="activeVariant">
             <ComparisonVariantCard
-              v-for="variant in variantData?.variants ?? comparison.variants"
+              v-for="variant in variantOptions"
               :key="`${comparison.id}:${variant.variant_key}`"
-              :variant="variant" :type="comparison.comparison_type"
-              :selected="(comparison.selected_variant ?? selected) === variant.variant_key"
+              :data-variant="variant.variant_key" :variant="variant" :type="comparison.comparison_type"
+              :selected="(comparison.selected_variant ?? (choosing ? selected : null)) === variant.variant_key"
               :selectable="canMutate && !comparison.selected_variant && !uncertain && (variant.variant_key === 'A' || comparison.is_cultural_available)"
               :pending="!!pending"
               @choose="choose(variant.variant_key)"
             />
           </div>
           <ComparisonSelection
-            v-if="comparison.selected_variant || (canMutate && (selected || uncertain === 'selection'))"
-            id="comparison-selection" :key="comparison.id"
-            v-model:selected="selected" :comparison="comparison" :pending="!!pending"
+            v-if="comparison.selected_variant || canMutate"
+            :key="comparison.id"
+            v-model:open="choosing" :selected="selected" :comparison="comparison" :pending="!!pending"
             :confirmation="confirmation" :uncertain="uncertain === 'selection'"
             @prepare="c.prepare" @confirm="confirmSelection" @cancel="confirmation = null" @reconcile="c.reconcile"
           />

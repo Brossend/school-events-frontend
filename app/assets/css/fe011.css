@@ -66,8 +66,6 @@ body:has(.fe011) .app-workspace,body:has(.school-page) .app-workspace { backgrou
  .catalog-queue-item { grid-template-columns:minmax(0,1fr); }.catalog-queue-item .actions { max-width:none; }
 }
 @media(max-width:600px) {
- body:has(.fe011) .compact-nav .fe011-nav-mobile,body:has(.school-page) .compact-nav .fe011-nav-mobile { display:block; }
- body:has(.fe011) .compact-nav .fe011-nav-desktop,body:has(.school-page) .compact-nav .fe011-nav-desktop { display:none; }
  .fe011 h1,.school-page h1 { font-size:24px; font-weight:600; }.fe011 h2 { font-size:18px; }
  .fe011-panel { padding:18px; }.fe011-form-grid { grid-template-columns:minmax(0,1fr); }
  .fe011-toolbar { align-items:stretch; }.fe011-toolbar>.ui-button { width:100%; }
@@ -75,6 +73,4 @@ body:has(.fe011) .app-workspace,body:has(.school-page) .app-workspace { backgrou
 }
 
 @media (min-width:600px) and (max-width:1023px) {
-  .compact-nav .app-nav { flex-wrap:wrap; }
-  .compact-nav .app-nav__link { flex:1 1 85px; min-width:0; overflow-wrap:anywhere; }
 }

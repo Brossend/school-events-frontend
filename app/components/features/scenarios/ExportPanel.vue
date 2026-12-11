@@ -18,10 +18,15 @@ const needsReview = computed(() => {
 })
 async function showHistoryJob(id: string) {
   await ctrl.show(id)
-  if (job.value?.id === id) {
-    await nextTick()
-    jobPanel.value?.focus()
-  }
+  if (job.value?.id === id) await focusJob()
+}
+async function focusJob() {
+  await nextTick()
+  jobPanel.value?.focus()
+}
+async function createFile(newAttempt: boolean) {
+  await ctrl.create(newAttempt)
+  if (open.value && job.value) await focusJob()
 }
 function visibility(){ctrl.setVisible(!document.hidden&&open.value)}
 watch(open, value => {
@@ -47,27 +52,38 @@ onBeforeUnmount(()=>{document.removeEventListener('visibilitychange',visibility)
       <div class="export-workspace">
         <p class="export-version">Версия {{ version }}</p>
         <UiAlert v-if="error" tone="error">{{ teacherText(error.message) }}</UiAlert>
-        <UiState v-if="!snapshot && pending" kind="loading" layout="form" :count="2" title="Загружаем файлы" />
+        <div v-if="!snapshot && pending" role="status">
+          <span class="sr-only">Загружаем форматы и файлы</span>
+          <p aria-hidden="true" class="export-format-caption">Формат файла</p>
+          <div class="export-formats" aria-hidden="true">
+            <div v-for="slot in 4" :key="slot" class="export-format export-format-placeholder">
+              <span class="ui-skeleton__heading" />
+              <span class="ui-skeleton__line" />
+            </div>
+          </div>
+        </div>
         <template v-else-if="snapshot">
+          <ExportFormatPicker :model-value="format" :disabled="!!pending" @update:model-value="ctrl.select" />
           <div v-if="gate || disabled" class="export-block">
             <UiAlert tone="warning">{{ disabled ? 'Сначала сохраните изменения.' : gate }}</UiAlert>
             <NuxtLink v-if="needsReview && !disabled" :to="{ path: `/scenarios/${scenarioId}`, query: { review: '1' } }" @click="open = false">К проверке и подтверждению</NuxtLink>
           </div>
-          <ExportFormatPicker :model-value="format" :disabled="!!pending" @update:model-value="ctrl.select" />
           <UiAlert v-if="receipt?.phase === 'uncertain'" tone="warning">Файл мог уже создаться. Проверьте его готовность.</UiAlert>
-          <div v-if="!showingAccepted" class="export-actions export-create">
-            <UiButton :loading="pending === 'create'" :disabled="!!pending || (!accepted && createBlocked)" @click="ctrl.create(false)">
-              {{ accepted ? 'Показать статус' : receipt?.phase === 'uncertain' ? 'Проверить готовность' : 'Сформировать файл' }}
-            </UiButton>
-          </div>
           <div v-if="job" ref="jobPanel" class="motion-reveal" tabindex="-1">
             <ExportJobState :job="job" :entry="activeEntry" :busy="!!pending || disabled" :pause="pause" @download="ctrl.download" @refresh="ctrl.resume" />
           </div>
           <p v-if="downloaded" class="export-downloaded motion-reveal" role="status">Скачивание началось.</p>
-          <button v-if="newAllowed && !createBlocked" type="button" class="text-button export-repeat" :disabled="!!pending" @click="ctrl.create(true)">Сформировать заново</button>
+          <button v-if="!showingAccepted && newAllowed && !createBlocked" type="button" class="text-button" :disabled="!!pending" @click="createFile(true)">Сформировать заново</button>
           <ExportHistory :entries="previousFiles" :busy="!!pending || disabled" @refresh="ctrl.refresh" @show="showHistoryJob" @download="ctrl.download" />
         </template>
-        <UiButton v-else variant="secondary" @click="ctrl.open">Повторить загрузку</UiButton>
+      </div>
+      <div class="export-actions export-create">
+        <UiButton v-if="!snapshot && pending" disabled>Сформировать файл</UiButton>
+        <UiButton v-else-if="!snapshot" variant="secondary" @click="ctrl.open">Повторить загрузку</UiButton>
+        <UiButton v-else-if="!showingAccepted" :loading="pending === 'create'" :disabled="!!pending || (!accepted && createBlocked)" @click="createFile(false)">
+          {{ accepted ? 'Показать статус' : receipt?.phase === 'uncertain' ? 'Проверить готовность' : 'Сформировать файл' }}
+        </UiButton>
+        <UiButton v-else-if="newAllowed && !createBlocked" variant="secondary" :disabled="!!pending" @click="createFile(true)">Сформировать заново</UiButton>
       </div>
     </UiModal>
   </div>

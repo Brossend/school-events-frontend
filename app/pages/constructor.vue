@@ -82,7 +82,14 @@ async function focusField(field: string) {
 }
 function searchEvents() { search.value = query.value.trim(); page.value = 1 }
 
-function go(next: number) { if (saving.value) return; step.value = next; void nextTick(() => document.querySelector<HTMLElement>('#constructor-step')?.focus()) }
+async function go(next: number) {
+  if (saving.value) return
+  step.value = next
+  await nextTick()
+  const heading = document.getElementById('constructor-step')
+  heading?.focus({ preventScroll: true })
+  heading?.scrollIntoView({ block: 'nearest' })
+}
 function advance() {
   const currentErrors = Object.entries(validateDraft(draft)).filter(([field]) => fieldStep(field) === step.value)
   const otherErrors = Object.entries(issues.value).filter(([field]) => fieldStep(field) !== step.value)

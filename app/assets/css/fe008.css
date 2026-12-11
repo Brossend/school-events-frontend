@@ -1,12 +1,16 @@
 .export-entry { display: inline-flex; }
 .export-modal {
   width: min(580px, calc(100% - 24px));
-  padding: clamp(18px, 4vw, 28px);
+  height: min(450px, calc(100dvh - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  overflow: hidden;
 }
-.export-modal > .row { align-items: baseline; gap: 12px; }
+.export-modal[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.export-modal > :is(.row, .export-workspace, .export-create) { padding-inline: clamp(16px, 4vw, 24px); margin: 0; }
+.export-modal > .row { min-height: 64px; align-items: center; gap: 12px; border-bottom: 1px solid var(--color-border); }
 .export-modal > .row h2 { font-size: clamp(20px, 5vw, 24px); }
-.export-modal > .export-workspace { margin-top: 6px; }
-.export-workspace { display: grid; gap: 16px; min-width: 0; }
+.export-workspace { display: grid; align-content: start; gap: 14px; min-width: 0; padding-block: 14px; overflow: auto; scrollbar-gutter: stable; }
 .export-version, .export-meta { color: var(--color-muted); font-size: 12px; }
 .export-block { display: grid; justify-items: start; gap: 6px; font-size: 13px; }
 .export-block .ui-alert { width: 100%; }
@@ -21,14 +25,14 @@
   padding: 0;
   border: 0;
 }
-.export-formats legend { margin-bottom: 8px; padding: 0; font-size: 13px; font-weight: 600; }
+.export-formats legend, .export-format-caption { margin: 0 0 8px; padding: 0; font-size: 13px; font-weight: 600; }
 .export-format {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-content: center;
   align-items: center;
   gap: 4px 8px;
-  min-height: 65px;
+  min-height: 80px;
   padding: 10px 12px;
   border: 1px solid var(--color-border);
   border-radius: 10px;
@@ -41,10 +45,13 @@
 .export-format--selected { border-color: var(--color-primary); background: var(--color-primary-soft); }
 .export-format:focus-within { outline: 2px solid var(--color-link); outline-offset: 2px; }
 .export-format:has(:disabled) { cursor: default; opacity: .7; }
+.export-format-placeholder { grid-template-columns: minmax(0, 1fr); cursor: default; }
+.export-format-placeholder > span { display: block; height: 10px; border-radius: 6px; background: var(--skeleton-line); }
+.export-format-placeholder > :first-child { width: 40px; }
+.export-format-placeholder > :last-child { width: 84%; height: 13px; }
 
 .export-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-width: 0; }
-.export-create { justify-content: flex-end; }
-.export-repeat { justify-self: end; }
+.export-create { justify-content: flex-end; min-height: 72px; border-top: 1px solid var(--color-border); padding-block: 12px; }
 .export-job {
   display: grid;
   gap: 10px;
@@ -82,4 +89,7 @@
   .export-format { padding: 8px; font-size: 13px; }
   .export-create > .ui-button { width: 100%; }
   .export-job-body { grid-template-columns: minmax(0, 1fr); justify-items: start; }
+}
+@media (max-width: 360px) {
+  .export-format { min-height: 92px; }
 }
