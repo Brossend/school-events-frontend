@@ -165,7 +165,7 @@ async function choose(key: VariantKey) {
       </div>
     </UiAlert>
 
-    <div v-if="screen === 'list'" class="motion-stack motion-reveal ui-refresh-region">
+    <div v-if="screen === 'list'" class="motion-stack ui-refresh-region">
       <UiRefreshStatus v-if="pending === 'history' && history.length" />
       <UiState v-if="pending === 'history' && !history.length" kind="loading" layout="list" title="Загружаем сравнения" />
       <UiState v-else-if="!history.length && !error" kind="empty" title="Сравнений пока нет" :description="canMutate ? 'Начните с выбора готового сценария.' : undefined" />
@@ -181,7 +181,7 @@ async function choose(key: VariantKey) {
       </ul>
     </div>
 
-    <div v-else-if="screen === 'create'" class="motion-stack motion-reveal">
+    <div v-else-if="screen === 'create'" class="motion-stack">
       <section v-if="!request" class="fe010-panel fe010-form ui-refresh-region">
         <UiRefreshStatus v-if="pending === 'request'" />
         <h2>Выберите готовый сценарий</h2>
@@ -230,7 +230,7 @@ async function choose(key: VariantKey) {
       </section>
     </div>
 
-    <div v-else class="motion-stack motion-reveal">
+    <div v-else class="motion-stack">
       <UiState v-if="pending === 'comparison' && !comparison" kind="loading" layout="detail" title="Загружаем сравнение" />
       <template v-if="comparison">
         <div class="comparison-actions">

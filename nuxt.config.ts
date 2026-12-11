@@ -16,7 +16,6 @@ export default defineNuxtConfig({
   },
   typescript: { strict: true },
   app: {
-    pageTransition: { name: 'motion-page', type: 'animation' },
     head: {
       htmlAttrs: { lang: 'ru' },
       title: 'Школьные события · Сбер × УрФУ',

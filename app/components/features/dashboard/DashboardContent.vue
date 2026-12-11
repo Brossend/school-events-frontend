@@ -5,7 +5,7 @@ defineProps<{ dashboard: Dashboard; name: string }>()
 const statuses = { draft: 'Черновик', completed: 'Проверен педагогом', archived: 'В архиве' }
 </script>
 <template>
-  <div class="dashboard-flow motion-reveal">
+  <div class="dashboard-flow">
     <div class="page-heading"><div><h1>Здравствуйте, {{ name.split(' ')[0] }}!</h1></div><UiBadge class="academic-badge">{{ academicYear() }}</UiBadge></div>
     <section class="dashboard-hero" aria-label="Подготовка мероприятия">
       <div class="dashboard-hero__copy"><h2>Подготовьте сценарий для класса</h2><NuxtLink to="/constructor" class="ui-button hero-action"><img src="/icons/plus.svg" width="17" height="17" alt="">Создать мероприятие</NuxtLink></div>

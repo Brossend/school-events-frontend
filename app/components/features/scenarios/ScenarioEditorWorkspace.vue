@@ -83,7 +83,7 @@ onBeforeUnmount(() => { window.removeEventListener('beforeunload', beforeUnload)
       <NuxtLink :to="`/scenarios/${id}`" class="scenario-back">← К просмотру сценария</NuxtLink>
       <UiState kind="error" title="Редактор недоступен"><UiButton @click="editor.load">Загрузить ещё раз</UiButton></UiState>
     </UiCard>
-    <ScenarioResult v-else class="motion-reveal" :scenario="doc.scenario" :school-name="auth.tenant?.school_name" :show-diagnostics="auth.systemRole === 'system_admin'" @inspect="inspect">
+    <ScenarioResult v-else :scenario="doc.scenario" :school-name="auth.tenant?.school_name" :show-diagnostics="auth.systemRole === 'system_admin'" @inspect="inspect">
       <template #navigation>
         <div class="scenario-breadcrumb"><NuxtLink :to="`/scenarios/${id}`" class="scenario-back">← К просмотру сценария</NuxtLink><span>Редактор</span></div>
       </template>
@@ -106,7 +106,7 @@ onBeforeUnmount(() => { window.removeEventListener('beforeunload', beforeUnload)
         </details>
       </template>
       <template v-if="editing && draft && canEdit" #editing>
-        <section ref="editorDocument" class="ui-card editor-document motion-reveal" aria-labelledby="editor-section-title">
+        <section ref="editorDocument" class="ui-card editor-document" aria-labelledby="editor-section-title">
           <nav class="editor-section-nav" aria-label="Разделы редактора">
             <button v-for="section in editSections" :key="section.id" type="button" :aria-pressed="section.id === editSection" @click="editSection = section.id">{{ section.label }}</button>
           </nav>

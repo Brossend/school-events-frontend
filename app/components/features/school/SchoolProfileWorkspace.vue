@@ -64,7 +64,7 @@ onBeforeUnmount(controller.reset)
     <details v-if="profile && (uncertain || needsReconcile || error || notice)" class="school-profile-server-values ui-card"><summary>Текущие данные школы</summary><dl><div><dt>Полное наименование</dt><dd>{{ profile.name }}</dd></div><div><dt>Краткое наименование</dt><dd>{{ profile.short_name || 'Не указано' }}</dd></div><div><dt>Населённый пункт</dt><dd>{{ profile.city }}</dd></div><div><dt>ИНН</dt><dd>{{ profile.inn || 'Не указан' }}</dd></div><div v-for="field in settings" :key="field.key"><dt>{{ field.label }}</dt><dd>{{ typeof profile.settings[field.key] === 'string' ? profile.settings[field.key] : 'Не указано' }}</dd></div><div><dt>Описание школы</dt><dd>{{ typeof profile.settings.description === 'string' ? profile.settings.description : 'Не указано' }}</dd></div></dl></details>
     <UiState v-if="loading && !profile" kind="loading" layout="form" title="Загружаем профиль школы" />
     <UiButton v-if="error && !profile && !loading && api.permissions().read" variant="secondary" @click="controller.load()">Повторить загрузку</UiButton>
-    <div v-if="profile && draft" class="school-profile-grid motion-reveal ui-refresh-region"><UiRefreshStatus v-if="loading" />
+    <div v-if="profile && draft" class="school-profile-grid ui-refresh-region"><UiRefreshStatus v-if="loading" />
       <form v-if="editable" id="school-profile-form" class="school-profile-form" novalidate @submit.prevent="controller.prepare">
         <UiCard class="school-profile-card">
           <h2>Основные сведения</h2>

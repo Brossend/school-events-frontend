@@ -14,7 +14,7 @@ defineProps<{
     <span class="sr-only">{{ title }}</span>
     <UiSkeleton :layout="layout" :count="count" />
   </div>
-  <div v-else class="ui-state" :class="{ 'ui-state--loading': kind === 'loading', 'motion-reveal': kind === 'empty' || kind === 'pending' }" :role="kind === 'error' ? 'alert' : 'status'">
+  <div v-else class="ui-state" :class="{ 'ui-state--loading': kind === 'loading' }" :role="kind === 'error' ? 'alert' : 'status'">
     <span v-if="kind === 'loading'" class="spinner" aria-hidden="true" />
     <h2>{{ title }}</h2>
     <p v-if="description">{{ description }}</p>

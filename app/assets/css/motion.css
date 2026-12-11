@@ -8,15 +8,6 @@
   to { opacity: 1; }
 }
 
-@keyframes motion-page-enter {
-  from { opacity: .25; }
-  to { opacity: 1; }
-}
-
-.motion-page-enter-active {
-  animation: motion-page-enter var(--motion-page) var(--motion-ease);
-}
-
 .motion-reveal:not([data-motion-updated]) {
   animation: motion-appear var(--motion-content) var(--motion-ease);
 }
@@ -25,8 +16,7 @@
   animation: motion-reveal var(--motion-content) var(--motion-ease);
 }
 
-/* A panel belongs to its page transition, and a dialog has its own transition. */
-:is(.motion-page-enter-active, .ui-modal:not([open])) :is(.motion-reveal, .motion-update) {
+.ui-modal:not([open]) :is(.motion-reveal, .motion-update) {
   animation: none;
 }
 
@@ -180,12 +170,10 @@ details[open]:not(.registry-menu) > summary::before { rotate: 45deg; }
   :root {
     --motion-control: 0ms;
     --motion-content: 0ms;
-    --motion-page: 0ms;
     --motion-dialog: 0ms;
     --motion-dialog-offset: 0px;
   }
 
-  .motion-page-enter-active,
   .motion-reveal:not([data-motion-updated]),
   .motion-update,
   .spinner,

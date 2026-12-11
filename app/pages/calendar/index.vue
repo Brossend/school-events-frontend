@@ -50,7 +50,7 @@ function reset() { void update({ q: '', type: '', region_code: '', page: 1, ...m
       <div class="filter-summary"><span>{{ data ? eventCount(data.meta.total) : pending ? 'Загружаем каталог' : 'Нет данных' }}</span><button type="button" class="text-button" @click="reset">Сбросить фильтры</button></div>
     </form>
     <UiAlert v-if="validation" tone="error">{{ validation }}</UiAlert>
-    <div v-if="filters.view === 'month'" class="calendar-composition motion-reveal">
+    <div v-if="filters.view === 'month'" class="calendar-composition">
       <CalendarMonth :month="filters.month" :events="validation || error ? [] : data?.data" :selected-id="selected?.id" @select="selectedId = $event" />
       <CalendarPreview :event="validation || error || resultFilters.month !== filters.month ? null : selected" :date-label="selected ? calendarDateLabel(selected, resultFilters.from, resultFilters.to) : undefined" />
     </div>
