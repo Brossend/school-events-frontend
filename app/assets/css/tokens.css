@@ -33,6 +33,7 @@
   --focus-ring: 0 0 0 3px #1759b633;
   --motion-control: 120ms;
   --motion-content: 160ms;
+  --motion-page: 220ms;
   --motion-dialog: 220ms;
   --motion-ease: cubic-bezier(.2, 0, 0, 1);
   --motion-exit: cubic-bezier(.4, 0, 1, 1);
