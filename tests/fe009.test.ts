@@ -31,7 +31,30 @@ describe('FE009 registry data and transport',()=>{
  it('uses confirmed server filters and never filters just the loaded page',async()=>{const fetch=vi.fn(async()=>new Response(JSON.stringify(registryPage()),{headers:{'Content-Type':'application/json'}})),api=createApiClient({origin:'http://localhost:8001',getSchoolId:()=>registryIds.school,getCookie:()=>'',fetch});const q=registryQuery({...registryDefaults(),q:'Мастерская',view:'archived',page:2});await api.request('get','/scenarios',{query:q});const url=new URL(String(fetch.mock.calls[0]![0]));expect(url.searchParams.get('q')).toBe('Мастерская');expect(url.searchParams.get('is_archived')).toBe('true');expect([...url.searchParams.keys()].sort()).toEqual(['is_archived','page','per_page','q','sort']);expect(new Headers((fetch.mock.calls[0]![1] as RequestInit).headers).get('X-School-Id')).toBe(registryIds.school)})
  it('paginates through server and resets page on filters',async()=>{const{c,service}=setup();await c.setQuery({page:2});expect(service.list).toHaveBeenLastCalledWith(expect.objectContaining({page:2}),expect.any(AbortSignal));await c.setQuery({q:'Новый поиск'});expect(c.query.value.page).toBe(1);expect(service.list).toHaveBeenLastCalledWith(expect.objectContaining({page:1,q:'Новый поиск'}),expect.any(AbortSignal));c.reset()})
  it('clamps a now-empty last page after mutation using another GET',async()=>{const{c,service}=setup();vi.mocked(service.list).mockResolvedValueOnce({data:[],meta:{current_page:2,last_page:1,total:1,per_page:6}}).mockResolvedValueOnce(registryPage());await c.setQuery({page:2});expect(service.list).toHaveBeenCalledTimes(2);expect(c.query.value.page).toBe(1);c.reset()})
- it('clears old list while loading and excludes late reads',async()=>{const{c,service,ctx}=setup();await c.refresh();let release!:(v:ReturnType<typeof registryPage>)=>void;let signal!:AbortSignal;vi.mocked(service.list).mockImplementation(s=>{void s;return new Promise(r=>{release=r})});vi.mocked(service.list).mockImplementation((_q,s)=>{signal=s;return new Promise(r=>{release=r})});const p=c.refresh();expect(c.page.value).toBeNull();ctx.school=registryIds.two;c.reset();release(registryPage());await p;expect(signal.aborted).toBe(true);expect(c.page.value).toBeNull()})
+ it('retains the current list during a refresh and discards late reads from another school', async () => {
+  const { c, service, ctx } = setup()
+  await c.refresh()
+  const current = c.page.value
+  let release!: (value: ReturnType<typeof registryPage>) => void
+  let signal!: AbortSignal
+  vi.mocked(service.list).mockImplementationOnce((_query, active) => {
+   signal = active
+   return new Promise(resolve => { release = resolve })
+  })
+
+  const pending = c.refresh()
+  expect(c.page.value).toBe(current)
+  ctx.school = registryIds.two
+  const anotherSchool = c.refresh()
+  expect(c.page.value).toBeNull()
+
+  release(registryPage())
+  await pending
+  expect(signal.aborted).toBe(true)
+  await anotherSchool
+  expect(c.page.value).not.toBe(current)
+  c.reset()
+ })
 })
 describe('FE009 safe mutations',()=>{
  it.each(['archive','restore','delete'] as const)('requires explicit confirmation for %s and rereads before send',async action=>{const{c,service,detail,store}=setup();detail.is_archived=action==='restore';await c.prepare(registryEntry(),action);expect(service.mutate).not.toHaveBeenCalled();expect(c.dialog.value?.phase).toBe('confirm');await c.confirm();expect(service.detail).toHaveBeenCalledTimes(2);expect(service.mutate).toHaveBeenCalledWith(registryIds.one,action,expect.any(AbortSignal));expect(c.dialog.value?.phase).toBe('done');expect(store.map.size).toBe(0);expect(service.list).toHaveBeenCalledTimes(1);c.reset()})
@@ -57,7 +80,7 @@ describe('FE009 safe mutations',()=>{
 describe('FE009 UI',()=>{
  it('links to view, editor, and existing export dialog',()=>{const w=mount(RegistryCard,{props:{entry:registryEntry(),mutations:true},global});const links=w.findAll('a').map(a=>a.attributes('href'));expect(links).toContain(`/scenarios/${registryIds.one}`);expect(links).toContain(`/scenarios/${registryIds.one}/edit`);expect(links).toContain(`/scenarios/${registryIds.one}?export=1`);w.unmount()})
  it('shows archive restore, never a deleted-item restoration',()=>{const item=registryEntry();item.is_archived=true;item.status='archived';const w=mount(RegistryCard,{props:{entry:item,mutations:true},global});expect(w.text()).toContain('Восстановить');expect(w.text()).not.toContain('Восстановить удалённый');w.unmount()})
- it('renders empty, loading and error lists',()=>{for(const state of['empty','loading','error']){const p=registryPage();p.data=[];const w=mount(RegistryWorkspace,{props:{query:registryDefaults(),page:p,dialog:null,loading:state==='loading',error:state==='error'?new Error('Недоступно'):null},global});expect(w.text()).toContain(state==='empty'?'Первое событие':state==='loading'?'Загружаем сценарии':'Список недоступен');w.unmount()}})
+ it('renders empty, loading and error lists',()=>{for(const state of['empty','loading','error']){const p=registryPage();p.data=[];const w=mount(RegistryWorkspace,{props:{query:registryDefaults(),page:p,dialog:null,loading:state==='loading',error:state==='error'?new Error('Недоступно'):null},global});expect(w.text()).toContain(state==='empty'?'Сценариев пока нет':state==='loading'?'Загружаем сценарии':'Список недоступен');w.unmount()}})
  it('emits the search query and omits the scope notice and invented tab totals',async()=>{
   const w=mount(RegistryFilters,{props:{query:registryDefaults()},global})
   await w.get('input[type="search"]').setValue('Выставка')

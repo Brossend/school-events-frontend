@@ -36,8 +36,18 @@ export function createCatalogAdminController(service: CatalogServices, context: 
   catch (cause) { if (valid()) { error.value = cause instanceof Error ? cause : new Error('Действие не выполнено.'); if (cause instanceof ApiError && cause.status === 401) { invalidate(); confirmation.value = null } } }
   finally { if (version === epoch) pending.value = '' }
  }
- async function refresh() { await operation('queue', async (s, valid) => { const page = await service.queue({ ...query.value }, s); if (valid()) queue.value = page }) }
- async function setQuery(value: CatalogQuery) { if (pending.value) return; query.value = { ...query.value, ...value }; queue.value = null; await refresh() }
+ async function refresh() {
+  await operation('queue', async (s, valid) => {
+   try {
+    const page = await service.queue({ ...query.value }, s)
+    if (valid()) queue.value = page
+   } catch (cause) {
+    if (valid()) queue.value = null
+    throw cause
+   }
+  })
+ }
+ async function setQuery(value: CatalogQuery) { if (pending.value) return; query.value = { ...query.value, ...value }; await refresh() }
  async function readSource(id: string, s: AbortSignal, valid: () => boolean, strict = false) {
   const value = await service.source(id, s); if (!valid()) return
   if (value.id !== id) throw new Error('Источник не соответствует запросу.')

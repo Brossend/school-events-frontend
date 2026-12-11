@@ -136,6 +136,31 @@ describe('calendar URL and supported API filters', () => {
 
 function deferred<T>() { let resolve!: (v: T) => void; let reject!: (e: Error) => void; const promise = new Promise<T>((a, b) => { resolve = a; reject = b }); return { promise, resolve, reject } }
 describe('latest request and tenant isolation', () => {
+  it('keeps list results during a same-school refresh and clears them for a new school or a failed request', async () => {
+    let school = 'A'
+    const old = deferred<string>(), next = deferred<string>()
+    const load = vi.fn().mockResolvedValueOnce('initial').mockReturnValueOnce(old.promise).mockReturnValueOnce(next.promise)
+    const resource = createLatestResource<string>(load, () => school, { retainWhileLoading: true })
+    await resource.refresh()
+
+    const first = resource.refresh()
+    expect(resource.data.value).toBe('initial')
+    school = 'B'
+    const second = resource.refresh()
+    expect(resource.data.value).toBeNull()
+    old.resolve('obsolete')
+    await first
+    expect(resource.data.value).toBeNull()
+    next.resolve('school B')
+    await second
+    expect(resource.data.value).toBe('school B')
+
+    load.mockRejectedValueOnce(new Error('API failed'))
+    await resource.refresh()
+    expect(resource.error.value?.message).toBe('API failed')
+    expect(resource.data.value).toBeNull()
+  })
+
   it('aborts the old request and ignores its late success even if transport ignores abort', async () => {
     const a = deferred<string>(), b = deferred<string>(), signals: AbortSignal[] = []
     let school = 'A'

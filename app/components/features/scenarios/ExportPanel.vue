@@ -47,7 +47,7 @@ onBeforeUnmount(()=>{document.removeEventListener('visibilitychange',visibility)
       <div class="export-workspace">
         <p class="export-version">Версия {{ version }}</p>
         <UiAlert v-if="error" tone="error">{{ teacherText(error.message) }}</UiAlert>
-        <UiState v-if="!snapshot && pending" kind="loading" title="Загружаем файлы" />
+        <UiState v-if="!snapshot && pending" kind="loading" layout="form" :count="2" title="Загружаем файлы" />
         <template v-else-if="snapshot">
           <div v-if="gate || disabled" class="export-block">
             <UiAlert tone="warning">{{ disabled ? 'Сначала сохраните изменения.' : gate }}</UiAlert>

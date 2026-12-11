@@ -7,7 +7,7 @@ const { data, pending, error, refresh } = useSchoolResource(async signal => pars
 </script>
 <template>
   <div>
-    <UiCard v-if="pending"><UiState kind="loading" title="Загружаем события школы" /></UiCard>
+    <UiCard v-if="pending"><UiState kind="loading" layout="dashboard" title="Загружаем события школы" /></UiCard>
     <UiCard v-else-if="error"><UiState kind="error" title="Не удалось загрузить главную" :description="error.message"><UiButton @click="refresh">Повторить</UiButton></UiState></UiCard>
     <DashboardContent v-else-if="data" :dashboard="data" :name="auth.user?.name ?? ''" />
   </div>

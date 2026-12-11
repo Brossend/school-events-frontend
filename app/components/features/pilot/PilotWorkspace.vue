@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, shallowRef, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import type { PilotInvite, PilotParticipant, PilotResponse, PilotReview, PilotReviewInput } from '~/types/pilot'
+import { vMotion } from '~/utils/motion'
 import { createLatestResource } from '~/utils/latest-resource'
 import { createPilotMutation } from '~/utils/pilot-mutation'
 const auth = useAuthStore(), api = usePilotApi(), route = useRoute()
@@ -11,9 +12,9 @@ const privileged = computed(() => auth.tenant?.role === 'school_admin' || ['syst
 const canGlobal = computed(() => auth.systemRole === 'system_admin' || auth.systemRole === 'catalog_curator' && globalAllowed.value)
 const canSchoolAdmin = computed(() => privileged.value && !!auth.tenant)
 const scopeKey = () => `${api.context()}:${synthetic.value}:${globalScope.value}`
-const metricsResource = createLatestResource(signal => api.metrics(signal, synthetic.value, globalScope.value), scopeKey)
+const metricsResource = createLatestResource(signal => api.metrics(signal, synthetic.value, globalScope.value), scopeKey, { retainWhileLoading: true })
 const { data: metrics, pending: metricsLoading, error: metricsError } = metricsResource
-const participantResource = createLatestResource(signal => api.participants(signal), api.context)
+const participantResource = createLatestResource(signal => api.participants(signal), api.context, { retainWhileLoading: true })
 const { data: participants, pending: participantsLoading, error: participantsError } = participantResource
 const mutation = createPilotMutation(api.context), { pending, uncertain, error } = mutation
 const subject = ref(''), experience = ref(''), code = ref(''), validDays = ref('30')
@@ -149,7 +150,7 @@ onBeforeUnmount(reset)
       </div>
       <UiAlert v-if="globalError" tone="error">{{ globalError }}</UiAlert>
       <UiAlert v-if="!auth.tenant && !globalScope" tone="warning">Выберите школу в профиле, чтобы посмотреть результаты.</UiAlert>
-      <UiState v-if="metricsLoading" kind="loading" title="Загружаем результаты" /><UiState v-else-if="metricsError" kind="error" title="Показатели недоступны" :description="metricsError.message" /><PilotMetrics v-else-if="metrics" :metrics="metrics" :synthetic="api.isolated && synthetic" />
+      <div class="ui-refresh-region"><UiRefreshStatus v-if="metricsLoading && metrics" /><UiState v-if="metricsLoading && !metrics" kind="loading" layout="dashboard" title="Загружаем результаты" /><UiState v-else-if="metricsError" kind="error" title="Показатели недоступны" :description="metricsError.message" /><PilotMetrics v-else-if="metrics" v-motion="metrics" :aria-busy="metricsLoading || undefined" :metrics="metrics" :synthetic="api.isolated && synthetic" /></div>
       <UiAlert v-if="exportError" tone="error">{{ exportError }}</UiAlert>
     </div>
     <div v-if="tab === 'participants' && canSchoolAdmin" class="motion-stack motion-reveal">
@@ -174,8 +175,8 @@ onBeforeUnmount(reset)
         </div>
       </form>
       <section v-if="invite" class="fe010-panel fe010-secret" aria-label="Одноразовый токен"><h2>Сохраните приглашение сейчас</h2><p>{{ invite.anonymous_code }} · Повторно посмотреть токен нельзя. Он исчезнет при закрытии или смене контекста.</p><code>{{ invite.invite_token }}</code><div class="actions"><UiButton @click="copyToken">Скопировать токен</UiButton><UiButton variant="secondary" @click="clearSecret">Скрыть токен</UiButton></div><p role="status">{{ copied }}</p><p>Адрес анкеты: /pilot/respond. Передайте токен отдельно; не добавляйте его в URL.</p></section>
-      <UiState v-if="participantsLoading" kind="loading" title="Загружаем приглашения" /><UiState v-else-if="participantsError" kind="error" title="Список недоступен" :description="participantsError.message" />
-      <div v-else class="fe010-participants motion-reveal" role="list"><article v-for="participant in participants" :key="participant.id" class="fe010-participant" role="listitem"><div><strong>{{ participant.anonymous_code }}</strong><p>{{ participant.subject_area }} · Стаж {{ participant.teaching_experience_years }} лет</p></div><div><UiBadge :tone="participant.is_submitted ? 'success' : 'neutral'">{{ participant.is_submitted ? 'Анкета отправлена' : participant.is_revoked ? 'Приглашение отозвано' : participant.is_expired ? 'Срок истёк' : 'Ожидается ответ' }}</UiBadge><UiBadge v-if="participant.is_synthetic" tone="warning">Синтетический участник</UiBadge><p>Действует до {{ participant.expires_at ? new Date(participant.expires_at).toLocaleDateString('ru-RU') : '—' }}</p></div><div class="actions"><UiButton v-if="participant.response_id" variant="secondary" :disabled="pending" @click="openParticipantResponse(participant.response_id)">Проверить анкету</UiButton><UiButton variant="secondary" :disabled="participant.is_submitted || participant.is_revoked || pending || uncertain" @click="prepare('reissue', participant)">Обновить код</UiButton><UiButton variant="danger" :disabled="participant.is_submitted || participant.is_revoked || pending || uncertain" @click="prepare('revoke', participant)">Отозвать</UiButton></div></article><p v-if="participants?.length === 0">Приглашений пока нет.</p></div>
+      <UiState v-if="participantsLoading && !participants" kind="loading" layout="table" title="Загружаем приглашения" /><UiState v-else-if="participantsError" kind="error" title="Список недоступен" :description="participantsError.message" />
+      <div v-else-if="participants" class="ui-refresh-region"><UiRefreshStatus v-if="participantsLoading" /><div v-motion="participants" class="fe010-participants motion-reveal" :aria-busy="participantsLoading || undefined" role="list"><article v-for="participant in participants" :key="participant.id" class="fe010-participant" role="listitem"><div><strong>{{ participant.anonymous_code }}</strong><p>{{ participant.subject_area }} · Стаж {{ participant.teaching_experience_years }} лет</p></div><div><UiBadge :tone="participant.is_submitted ? 'success' : 'neutral'">{{ participant.is_submitted ? 'Анкета отправлена' : participant.is_revoked ? 'Приглашение отозвано' : participant.is_expired ? 'Срок истёк' : 'Ожидается ответ' }}</UiBadge><UiBadge v-if="participant.is_synthetic" tone="warning">Синтетический участник</UiBadge><p>Действует до {{ participant.expires_at ? new Date(participant.expires_at).toLocaleDateString('ru-RU') : '—' }}</p></div><div class="actions"><UiButton v-if="participant.response_id" variant="secondary" :disabled="pending" @click="openParticipantResponse(participant.response_id)">Проверить анкету</UiButton><UiButton variant="secondary" :disabled="participant.is_submitted || participant.is_revoked || pending || uncertain" @click="prepare('reissue', participant)">Обновить код</UiButton><UiButton variant="danger" :disabled="participant.is_submitted || participant.is_revoked || pending || uncertain" @click="prepare('revoke', participant)">Отозвать</UiButton></div></article><p v-if="participants.length === 0">Приглашений пока нет.</p></div></div>
     </div>
     <section v-if="tab === 'review' && privileged" class="fe010-form motion-reveal">
       <div class="research-heading">
@@ -183,16 +184,16 @@ onBeforeUnmount(reset)
         <UiButton v-if="response" variant="secondary" :disabled="pending" @click="responseEpoch++; responseAbort?.abort(); responseLoading = false; response = null; responseId = ''; responseError = ''">К списку анкет</UiButton>
       </div>
       <template v-if="!response && canSchoolAdmin">
-        <UiState v-if="participantsLoading" kind="loading" title="Загружаем анкеты" />
+        <UiState v-if="participantsLoading && !participants" kind="loading" layout="list" title="Загружаем анкеты" />
         <UiState v-else-if="participantsError" kind="error" title="Не удалось загрузить список" :description="participantsError.message">
           <UiButton variant="secondary" @click="refreshParticipants">Повторить загрузку</UiButton>
         </UiState>
-        <ul v-else-if="submittedParticipants.length" class="comparison-history__list motion-reveal">
+        <div v-else-if="submittedParticipants.length" class="ui-refresh-region"><UiRefreshStatus v-if="participantsLoading" /><ul v-motion="participants" class="comparison-history__list motion-reveal" :aria-busy="participantsLoading || undefined">
           <li v-for="participant in submittedParticipants" :key="participant.id" class="fe010-panel research-list-row">
             <div class="research-item-text"><h3>{{ participant.anonymous_code }}</h3><p class="muted">{{ participant.subject_area }}</p></div>
             <UiButton variant="secondary" :disabled="pending || responseLoading" @click="openParticipantResponse(participant.response_id)">Открыть анкету</UiButton>
           </li>
-        </ul>
+        </ul></div>
         <UiState v-else kind="empty" title="Анкет для проверки пока нет" />
       </template>
       <details class="fe010-panel research-disclosure" :open="!canSchoolAdmin || !!responseError">
@@ -202,7 +203,7 @@ onBeforeUnmount(reset)
           <UiButton type="submit" :loading="responseLoading" :disabled="pending">Открыть анкету</UiButton>
         </form>
       </details>
-      <UiState v-if="responseLoading && !response" kind="loading" title="Загружаем анкету" />
+      <UiState v-if="responseLoading && !response" kind="loading" layout="form" title="Загружаем анкету" />
       <UiAlert v-if="responseError" tone="error">{{ responseError }}</UiAlert>
       <template v-if="response"><UiBadge v-if="response.is_synthetic" tone="warning">Синтетическая анкета</UiBadge><dl class="fe010-details fe010-panel motion-reveal"><dt>Сценарий</dt><dd><NuxtLink :to="`/scenarios/${response.scenario_id}`">Открыть сценарий</NuxtLink></dd><dt>Подготовка без / с ИИ</dt><dd>{{ response.prep_time_baseline_minutes }} / {{ response.prep_time_ai_minutes }} минут</dd><dt>Сокращение по расчёту сервера</dt><dd>{{ response.relative_time_saving_percent }}%</dd><dt>Ручные доработки</dt><dd>{{ response.manual_edit_percentage }}%</dd><dt>Культурный контекст</dt><dd>{{ response.cultural_context_used ? 'Использован' : 'Не использован' }} · Оценка {{ response.cultural_usefulness_score ?? 'не указана' }}</dd><dt>Отзыв</dt><dd>{{ response.feedback_text || 'Не оставлен' }}</dd></dl>
         <UiAlert v-if="reviewReadError" tone="error">{{ reviewReadError }} Не удалось получить текущее заключение.</UiAlert><UiAlert v-else-if="!finding">Заключение по этой анкете ещё не добавлено.</UiAlert>

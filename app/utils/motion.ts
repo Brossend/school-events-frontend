@@ -9,6 +9,7 @@ export const vMotion: ObjectDirective<HTMLElement, unknown> = {
   updated(element, { value, oldValue }) {
     if (Object.is(value, oldValue) || value === undefined || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     if (element.parentElement?.closest('.motion-page-enter-active, .motion-update')) return
+    element.dataset.motionUpdated = ''
     element.classList.add('motion-update')
     const current = element.getAnimations?.().find(animation =>
       'animationName' in animation && animation.animationName === 'motion-reveal',

@@ -21,7 +21,7 @@ watch(() => [route.params.id, auth.user?.id, auth.tenant?.school_id], () => { so
 </script>
 <template>
   <div class="generation-page scenario-reader">
-    <UiCard v-if="pending" class="scenario-loading"><UiState kind="loading" title="Загружаем сценарий" /></UiCard>
+    <UiCard v-if="pending" class="scenario-loading"><UiState kind="loading" layout="detail" title="Загружаем сценарий" /></UiCard>
     <UiCard v-else-if="error">
       <NuxtLink to="/events">← Мои сценарии</NuxtLink>
       <UiState kind="error" title="Сценарий недоступен" :description="teacherText(error.message)"><UiButton @click="refresh">Загрузить ещё раз</UiButton></UiState>

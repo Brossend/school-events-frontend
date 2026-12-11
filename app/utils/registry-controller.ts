@@ -6,12 +6,13 @@ export const registryMarkerKey = (c: RegistryContext, id: string) => `fe009:muta
 type MarkerStore = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 export function createRegistryController(service: RegistryServices, context: () => RegistryContext, storage: MarkerStore, timeout=60000) {
   const query=ref(registryDefaults()), page=shallowRef<RegistryPage|null>(null), listError=shallowRef<Error|null>(null), loading=ref(false), dialog=shallowRef<RegistryDialog|null>(null), busy=ref(false)
+  let pageScope = ''
   let epoch=0, readVersion=0, readAbort:AbortController|undefined, actionAbort:AbortController|undefined
   const scope=()=>JSON.stringify(context()), permitted=()=>{const c=context();return c.authenticated&&!!c.user&&!!c.school&&['teacher','school_admin'].includes(c.role)}
   function reset(){epoch++;readVersion++;readAbort?.abort();actionAbort?.abort();page.value=null;listError.value=null;loading.value=false;dialog.value=null;busy.value=false;query.value=registryDefaults()}
-  async function refresh(){readAbort?.abort();const token=++readVersion,identity=scope(),active=new AbortController();readAbort=active;page.value=null;listError.value=null;loading.value=true;const timer=setTimeout(()=>active.abort(),timeout),valid=()=>token===readVersion&&identity===scope()&&!active.signal.aborted
-    try{const result=await service.list({...query.value},active.signal);if(!valid())return;if(!result.data.length&&result.meta.current_page>result.meta.last_page){query.value={...query.value,page:Math.max(1,result.meta.last_page)};await refresh();return}page.value=result}
-    catch(e){if(token===readVersion&&identity===scope())listError.value=active.signal.aborted?new Error('Время чтения списка истекло. Повторите обновление.'):e instanceof Error?e:new Error('Не удалось прочитать список.')}
+  async function refresh(){readAbort?.abort();const token=++readVersion,identity=scope(),active=new AbortController();readAbort=active;if (pageScope !== identity) page.value=null;listError.value=null;loading.value=true;const timer=setTimeout(()=>active.abort(),timeout),valid=()=>token===readVersion&&identity===scope()&&!active.signal.aborted
+    try{const result=await service.list({...query.value},active.signal);if(!valid())return;if(!result.data.length&&result.meta.current_page>result.meta.last_page){query.value={...query.value,page:Math.max(1,result.meta.last_page)};await refresh();return}pageScope=identity;page.value=result}
+    catch(e){if(token===readVersion&&identity===scope()){page.value=null;listError.value=active.signal.aborted?new Error('Время чтения списка истекло. Повторите обновление.'):e instanceof Error?e:new Error('Не удалось прочитать список.')}}
     finally{clearTimeout(timer);if(token===readVersion)loading.value=false}
   }
   async function setQuery(patch:Partial<RegistryQuery>){if(busy.value)return;dialog.value=null;query.value={...query.value,...patch,page:patch.page??1};await refresh()}

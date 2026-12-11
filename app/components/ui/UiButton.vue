@@ -4,8 +4,7 @@ withDefaults(defineProps<{ variant?: 'primary' | 'secondary' | 'danger'; loading
 
 <template>
   <button :type="type" :class="['ui-button', `ui-button--${variant}`]" :disabled="disabled || loading" :aria-busy="loading || undefined">
-    <span v-if="loading" class="spinner" aria-hidden="true" />
-    <slot />
-    <span v-if="loading" class="sr-only"> — загрузка</span>
+    <span class="ui-button__label"><slot /></span>
+    <span v-if="loading" class="spinner ui-button__spinner" aria-hidden="true" />
   </button>
 </template>

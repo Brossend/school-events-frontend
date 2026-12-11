@@ -3,6 +3,7 @@ import type { ComparisonType, VariantKey } from '~/types/comparisons'
 import { comparisonStatus, comparisonText, comparisonTypes, comparisonsTestBackend } from '~/utils/comparisons'
 import { createComparisonsController } from '~/utils/comparisons-controller'
 import type { RegistryEntry } from '~/types/registry'
+import { vMotion } from '~/utils/motion'
 import { createLatestResource } from '~/utils/latest-resource'
 import { registryDefaults } from '~/utils/registry'
 import { displayDate } from '~/utils/provenance'
@@ -25,7 +26,7 @@ const contextKey = () => JSON.stringify(api.context())
 const registry = useRegistryApi()
 const search = ref('')
 const scenarioQuery = ref(registryDefaults())
-const scenarios = createLatestResource(signal => registry.list(scenarioQuery.value, signal), contextKey)
+const scenarios = createLatestResource(signal => registry.list(scenarioQuery.value, signal), contextKey, { retainWhileLoading: true })
 const { data: scenarioPage, pending: scenariosLoading, error: scenariosError } = scenarios
 const readyScenarios = computed(() => scenarioPage.value?.data.filter(entry => entry.current_revision_id) ?? [])
 const sourceTitle = ref('')
@@ -165,10 +166,11 @@ async function choose(key: VariantKey) {
       </div>
     </UiAlert>
 
-    <div v-if="screen === 'list'" class="motion-stack motion-reveal">
-      <UiState v-if="pending === 'history'" kind="loading" title="Загружаем сравнения" />
+    <div v-if="screen === 'list'" class="motion-stack motion-reveal ui-refresh-region">
+      <UiRefreshStatus v-if="pending === 'history' && history.length" />
+      <UiState v-if="pending === 'history' && !history.length" kind="loading" layout="list" title="Загружаем сравнения" />
       <UiState v-else-if="!history.length && !error" kind="empty" title="Сравнений пока нет" :description="canMutate ? 'Начните с выбора готового сценария.' : undefined" />
-      <ul v-else class="comparison-history__list motion-reveal">
+      <ul v-else-if="history.length" v-motion="history" class="comparison-history__list motion-reveal" :aria-busy="pending === 'history' || undefined">
         <li v-for="item in history" :key="item.id" class="fe010-panel research-list-row">
           <div class="research-item-text">
             <h2>{{ comparisonTypes[item.comparison_type] }}</h2>
@@ -181,18 +183,19 @@ async function choose(key: VariantKey) {
     </div>
 
     <div v-else-if="screen === 'create'" class="motion-stack motion-reveal">
-      <UiState v-if="pending === 'request' || pending === 'create'" kind="loading" :title="pending === 'request' ? 'Загружаем условия мероприятия' : 'Создаём сравнение'" />
-      <section v-else-if="!request" class="fe010-panel fe010-form">
+      <section v-if="!request" class="fe010-panel fe010-form ui-refresh-region">
+        <UiRefreshStatus v-if="pending === 'request'" />
         <h2>Выберите готовый сценарий</h2>
         <form class="research-search" @submit.prevent="searchScenarios()">
           <UiField v-model="search" label="Название сценария" type="search" />
           <UiButton type="submit" variant="secondary" :disabled="sourceLoading">Найти</UiButton>
         </form>
         <UiAlert v-if="sourceError" tone="error">{{ sourceError }}</UiAlert>
-        <UiState v-if="scenariosLoading" kind="loading" title="Загружаем сценарии" />
+        <UiState v-if="scenariosLoading && !scenarioPage" kind="loading" layout="list" title="Загружаем сценарии" />
         <UiState v-else-if="scenariosError" kind="error" title="Список сценариев недоступен" :description="scenariosError.message" />
-        <template v-else-if="scenarioPage">
-          <ul class="comparison-history__list">
+        <div v-else-if="scenarioPage" class="motion-stack ui-refresh-region">
+          <UiRefreshStatus v-if="scenariosLoading" />
+          <ul v-motion="scenarioPage" class="comparison-history__list" :aria-busy="scenariosLoading || undefined">
             <li v-for="entry in readyScenarios" :key="entry.id" class="research-list-row research-scenario-row">
               <strong>{{ entry.title }}</strong>
               <UiButton variant="secondary" :disabled="sourceLoading || !!pending" @click="pickScenario(entry)">Выбрать</UiButton>
@@ -204,7 +207,7 @@ async function choose(key: VariantKey) {
             <span>Страница {{ scenarioPage.meta.current_page }} из {{ scenarioPage.meta.last_page }}</span>
             <UiButton variant="secondary" :disabled="scenarioPage.meta.current_page >= scenarioPage.meta.last_page || sourceLoading" @click="searchScenarios(scenarioPage.meta.current_page + 1)">Далее</UiButton>
           </div>
-        </template>
+        </div>
         <details v-if="api.context().role === 'school_admin'" class="research-disclosure">
           <summary>Загрузить условия по коду запроса</summary>
           <form class="research-search" @submit.prevent="c.loadRequest(requestId.trim())">
@@ -219,17 +222,17 @@ async function choose(key: VariantKey) {
           <summary>Посмотреть условия</summary>
           <ScenarioRequestDetails :request="request" />
         </details>
-        <UiSelect v-model="type" label="Что сравнить" :options="typeOptions" />
+        <UiSelect v-model="type" label="Что сравнить" :options="typeOptions" :disabled="!!pending" />
         <p class="muted">{{ type === 'cultural_context' ? 'Сценарий без культурного контекста и вариант с локальным культурным материалом.' : 'Универсальный сценарий и вариант, адаптированный под условия класса.' }}</p>
         <div class="comparison-actions">
-          <UiButton :disabled="!!pending || !!uncertain || !canMutate" @click="createComparison">Создать сравнение</UiButton>
-          <UiButton variant="secondary" @click="request = null; sourceTitle = ''; searchScenarios()">Выбрать другой сценарий</UiButton>
+          <UiButton :loading="pending === 'create'" :disabled="!!pending || !!uncertain || !canMutate" @click="createComparison">Создать сравнение</UiButton>
+          <UiButton variant="secondary" :disabled="!!pending" @click="request = null; sourceTitle = ''; searchScenarios()">Выбрать другой сценарий</UiButton>
         </div>
       </section>
     </div>
 
     <div v-else class="motion-stack motion-reveal">
-      <UiState v-if="pending === 'comparison' && !comparison" kind="loading" title="Загружаем сравнение" />
+      <UiState v-if="pending === 'comparison' && !comparison" kind="loading" layout="detail" title="Загружаем сравнение" />
       <template v-if="comparison">
         <div class="comparison-actions">
           <UiBadge>{{ comparisonStatus(comparison.status) }}</UiBadge>

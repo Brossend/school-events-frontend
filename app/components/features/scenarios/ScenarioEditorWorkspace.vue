@@ -78,7 +78,7 @@ onBeforeUnmount(() => { window.removeEventListener('beforeunload', beforeUnload)
       </div>
     </UiCard>
 
-    <UiCard v-if="!doc && busy" class="scenario-loading"><UiState kind="loading" title="Загружаем редактор" /></UiCard>
+    <UiCard v-if="!doc && busy" class="scenario-loading"><UiState kind="loading" layout="form" title="Загружаем редактор" /></UiCard>
     <UiCard v-else-if="!doc">
       <NuxtLink :to="`/scenarios/${id}`" class="scenario-back">← К просмотру сценария</NuxtLink>
       <UiState kind="error" title="Редактор недоступен"><UiButton @click="editor.load">Загрузить ещё раз</UiButton></UiState>
