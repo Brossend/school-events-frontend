@@ -20,7 +20,6 @@ async function logout() {
       <NuxtLink to="/" class="app-brand">Школьные<br>события</NuxtLink>
       <div class="partner-mark partner-mark--small">Сбер × УрФУ</div>
       <AppNavigation />
-      <div class="pilot-card"><strong>Пилотный регион</strong><p>Свердловская область</p><p class="muted">Пилотная версия</p></div>
     </aside>
     <div class="app-workspace">
       <header class="app-header">

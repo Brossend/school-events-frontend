@@ -49,10 +49,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <template v-if="eligible">
-    <UiButton variant="secondary" @click="show('verify')">Проверить сценарий</UiButton>
-    <UiButton variant="secondary" @click="show('confirm')">Подтвердить сценарий</UiButton>
-  </template>
+  <UiButton v-if="eligible" variant="secondary" @click="show('confirm')">Проверка и подтверждение</UiButton>
   <UiButton v-else-if="error && !doc" variant="secondary" @click="editor.load">Загрузить проверку повторно</UiButton>
 
   <UiModal v-model="open" class="scenario-review-dialog" :title="mode === 'verify' ? 'Автоматическая проверка' : 'Подтверждение сценария'">
@@ -70,9 +67,9 @@ onBeforeUnmount(() => {
       <UiAlert tone="info">Сценарий подтверждён для этой версии.</UiAlert>
       <p v-if="doc.signoff.user?.name">{{ doc.signoff.user.name }}</p>
       <p v-if="doc.signoff.teacher_notes">{{ doc.signoff.teacher_notes }}</p>
+      <UiButton variant="secondary" @click="mode = 'verify'">Проверить снова</UiButton>
     </template>
     <template v-else>
-      <p v-if="mode === 'confirm' && !verified && checks?.status !== 'running'">Перед подтверждением запустите автоматическую проверку этой версии.</p>
       <RevisionModeration :verification="checks" :pause="pause" />
       <div v-if="!verified || mode === 'verify'" class="generation-actions">
         <UiButton v-if="checks?.status !== 'running'" :loading="busy === 'verify'" :disabled="!!busy" @click="editor.verify">{{ verified ? 'Проверить повторно' : 'Запустить автоматическую проверку' }}</UiButton>

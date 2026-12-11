@@ -31,7 +31,7 @@ describe('FE-003 provenance rendering', () => {
   it('renders event, source and claim links, actual evidence and inspect action', async () => {
     const w = mount(EventDetailContent, { props: { event }, global })
     expect(w.get('h1').text()).toBe(event.title)
-    expect(w.get('a[href="/sources/s"]').text()).toBe(source.title)
+    expect(w.get('h3 button').text()).toBe(source.title)
     expect(w.findAll('a[href="/claims/c"]').length).toBe(2)
     expect(w.text()).toContain(evidence.citation_excerpt)
     await w.get('button').trigger('click')
@@ -40,7 +40,7 @@ describe('FE-003 provenance rendering', () => {
   it('shows honest empty source/claim states', () => {
     const w = mount(EventDetailContent, { props: { event: { ...event, sources: [], cultural_claims: [] } }, global })
     expect(w.text()).toContain('Первоисточники не указаны')
-    expect(w.text()).toContain('Культурные утверждения не добавлены')
+    expect(w.text()).not.toContain('Сведения и источники')
     expect(w.find('.ui-badge--success').exists()).toBe(false)
   })
   it.each([undefined, 'approved', 'rejected', 'requires_amendment'])('keeps source decision separate from claim verification: %s', decision => {

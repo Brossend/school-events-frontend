@@ -61,7 +61,7 @@ async function execute() {
 async function copyToken() {
   const value = invite.value?.invite_token
   if (!value) return
-  try { await navigator.clipboard.writeText(value); copied.value = 'Токен скопирован. Передайте его участнику безопасным способом.' } catch { copied.value = 'Копирование недоступно. Выделите токен вручную.' }
+  try { await navigator.clipboard.writeText(value); copied.value = 'Код скопирован.' } catch { copied.value = 'Копирование недоступно. Выделите токен вручную.' }
 }
 async function loadResponse() {
   if (pending.value) return
@@ -136,10 +136,10 @@ onBeforeUnmount(reset)
     <UiAlert v-if="api.isolated" tone="warning">Тестовый контур. Ответы могут быть синтетическими.</UiAlert>
     <template v-if="tab === 'results'">
       <div class="research-heading">
-        <h2>Результаты опроса</h2>
+        <h2 v-if="!privileged">Результаты опроса</h2>
         <div class="comparison-actions">
           <UiButton v-if="auth.tenant || globalScope" variant="secondary" :loading="metricsLoading" @click="refreshMetrics">Обновить</UiButton>
-          <UiButton v-if="privileged && metrics" variant="secondary" :loading="exporting" @click="download">Скачать JSON</UiButton>
+          <UiButton v-if="privileged && metrics" variant="secondary" :loading="exporting" @click="download">Скачать результаты (JSON)</UiButton>
         </div>
       </div>
       <div v-if="canGlobal || api.isolated || auth.systemRole === 'catalog_curator'" class="fe010-toolbar research-filters">
@@ -210,7 +210,7 @@ onBeforeUnmount(reset)
         <details v-if="reviewVersions.length" class="fe010-panel research-disclosure"><summary>История версий · {{ reviewVersions.length }}</summary><article v-for="version in reviewVersions" :key="version.id" class="fe010-panel fe010-form"><h3>Версия {{ version.finding_version }} · {{ version.is_effective ? 'Действующая' : 'Историческая' }}</h3><p>{{ version.expert_name }} · {{ version.reviewed_at }}</p><p>{{ reviewLabels[version.expert_audit_status] }} · Критических ошибок: {{ version.critical_cultural_errors }}</p><p>{{ version.methodological_remarks || 'Без замечаний' }}</p></article></details><form class="fe010-panel fe010-form research-form" @submit.prevent="prepareReview"><h3>Добавить новую версию заключения</h3><UiSelect v-model="reviewStatus" label="Статус экспертизы" :options="reviewOptions" :disabled="pending" /><UiField :model-value="critical" label="Критические ошибки в культурном материале" type="number" min="0" step="1" required :disabled="pending" @update:model-value="critical = String($event)" /><UiTextarea v-model="remarks" label="Методические замечания" maxlength="5000" :disabled="pending" /><UiButton type="submit" :loading="pending" :disabled="!validReview || uncertain">Добавить заключение</UiButton></form>
       </template>
     </section>
-    <UiAlert v-if="error" tone="error">{{ error.message }}</UiAlert><UiAlert v-if="uncertain" tone="warning">Автоматического повтора не было. Список перечитан, если сервер доступен. Для приглашения утраченный токен не восстанавливается; перевыпуск требует нового явного подтверждения. Для заключения сверяйте текущую версию и историю через GET. Новая отправка требует отдельного подтверждения.<UiButton variant="secondary" @click="mutation.reset()">Результат проверен — разрешить новое действие</UiButton></UiAlert>
+    <UiAlert v-if="error" tone="error">{{ error.message }}</UiAlert><UiAlert v-if="uncertain" tone="warning">Действие могло сохраниться. Проверьте приглашение или заключение перед повтором.<UiButton variant="secondary" @click="mutation.reset()">Результат проверен</UiButton></UiAlert>
     <UiModal v-model="confirmation" :title="action?.kind === 'create' ? 'Создать одноразовое приглашение?' : action?.kind === 'reissue' ? 'Перевыпустить приглашение?' : 'Отозвать приглашение?'"><p v-if="action?.participant">Участник: {{ action.participant.anonymous_code }}</p><p>{{ action?.kind === 'reissue' ? 'Прежний токен перестанет действовать. Новый токен будет показан один раз.' : action?.kind === 'revoke' ? 'Участник не сможет отправить анкету по этому приглашению. Обратная операция API отсутствует.' : 'Создаётся приглашение без персональных данных. Сохраните токен после ответа сервера.' }}</p><div class="actions"><UiButton variant="secondary" @click="confirmation = false">Отмена</UiButton><UiButton :loading="pending" @click="execute">Подтвердить действие</UiButton></div></UiModal>
     <UiModal v-model="reviewConfirm" title="Добавить новую версию экспертизы?"><p v-if="reviewDraft">Анкета: {{ reviewDraft.id }} · Статус: {{ reviewLabels[reviewDraft.body.expert_audit_status] }} · Критических ошибок: {{ reviewDraft.body.critical_cultural_errors }}</p><p>Новое заключение станет текущим. Предыдущие версии будут доступны в истории.</p><div class="actions"><UiButton variant="secondary" @click="reviewConfirm = false">Отмена</UiButton><UiButton :loading="pending" @click="saveReview">Подтвердить заключение</UiButton></div></UiModal>
   </div>

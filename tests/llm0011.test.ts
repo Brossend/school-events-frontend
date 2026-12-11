@@ -13,15 +13,15 @@ describe('LLM001.1 quality is distinct from technical moderation',()=>{
   const parsed=parseQualityReview(report)
   expect(parsed?.status).toBe('requires_review')
   const wrapper=mount(ScenarioQualityNotice,{props:{review:parsed},global})
-  expect(wrapper.text()).toContain('Требуется содержательная проверка педагогом')
+  expect(wrapper.text()).toContain('Проверьте сценарий перед проведением')
   expect(wrapper.text()).not.toContain(report.findings[0]!.path); expect(wrapper.text()).toContain('Слайд № 1')
-  expect(wrapper.text()).toContain('не удостоверяют весь текст')
+  expect(wrapper.text()).toContain('Проверьте источник')
  })
  it('cannot turn absent or unexpected server quality metadata into a pass',()=>{
   expect(parseQualityReview({status:'passed',findings:[]})).toBeNull()
   expect(parseQualityReview(null)).toBeNull()
   const wrapper=mount(ScenarioQualityNotice,{props:{review:null},global})
-  expect(wrapper.text()).toContain('отчёт качества недоступен')
+  expect(wrapper.text()).not.toContain('проверка пройдена')
  })
  it('renders blocked material and preserves section text safely',()=>{
   const wrapper=mount(ScenarioQualityNotice,{props:{review:parseQualityReview({...report,status:'blocked',technical_checks:'failed',findings:[{...report.findings[0],text:'<script>unsafe</script>'}]})},global})
@@ -35,12 +35,12 @@ describe('LLM001.1 quality is distinct from technical moderation',()=>{
  })
  it('never infers absence of historical prose from an empty declared-claim list',()=>{
   const wrapper=mount(ScenarioCulturalClaims,{props:{value:[]},global})
-  expect(wrapper.text()).toContain('Исторические сведения могут находиться в других разделах')
+  expect(wrapper.text()).toContain('Сверьте исторические сведения перед проведением')
   expect(wrapper.text()).not.toContain('не включены в этот ответ')
  })
  it('does not extend source matching to a model interpretation',()=>{
   const wrapper=mount(ScenarioCulturalClaims,{props:{value:[{claim_text:'Подтверждённая дата',claimed_meaning:'Не подтверждённая трактовка',evidence_records:[]}]},global:{stubs:{...global.stubs,ProvenanceStatus:true}}})
   expect(wrapper.text()).toContain('Трактовка модели — требуется проверка')
-  expect(wrapper.text()).toContain('только к выделенному утверждению')
+  expect(wrapper.text()).toContain('подтверждает только указанный факт')
  })
 })

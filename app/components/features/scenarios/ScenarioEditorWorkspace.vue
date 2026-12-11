@@ -72,17 +72,17 @@ onBeforeUnmount(() => { window.removeEventListener('beforeunload', beforeUnload)
         </div>
       </div>
       <div class="editor-actions">
-        <UiButton variant="secondary" :disabled="!!busy" @click="editor.reconcile">Перечитать актуальную версию</UiButton>
-        <UiButton v-if="latest" variant="secondary" :disabled="!!busy" @click="discardOpen = true">Использовать серверную версию</UiButton>
+        <UiButton variant="secondary" :disabled="!!busy" @click="editor.reconcile">Загрузить текущую версию</UiButton>
+        <UiButton v-if="latest" variant="secondary" :disabled="!!busy" @click="discardOpen = true">Открыть сохранённую версию</UiButton>
       </div>
     </UiCard>
 
     <UiCard v-if="!doc && busy" class="scenario-loading"><UiState kind="loading" title="Загружаем редактор" /></UiCard>
     <UiCard v-else-if="!doc">
       <NuxtLink :to="`/scenarios/${id}`" class="scenario-back">← К просмотру сценария</NuxtLink>
-      <UiState kind="error" title="Редактор недоступен"><UiButton @click="editor.load">Повторить чтение</UiButton></UiState>
+      <UiState kind="error" title="Редактор недоступен"><UiButton @click="editor.load">Загрузить ещё раз</UiButton></UiState>
     </UiCard>
-    <ScenarioResult v-else :scenario="doc.scenario" hide-moderation :school-name="auth.tenant?.school_name" :show-diagnostics="auth.systemRole === 'system_admin'" @inspect="inspect">
+    <ScenarioResult v-else :scenario="doc.scenario" :school-name="auth.tenant?.school_name" :show-diagnostics="auth.systemRole === 'system_admin'" @inspect="inspect">
       <template #navigation>
         <div class="scenario-breadcrumb"><NuxtLink :to="`/scenarios/${id}`" class="scenario-back">← К просмотру сценария</NuxtLink><span>Редактор</span></div>
       </template>
@@ -117,7 +117,7 @@ onBeforeUnmount(() => { window.removeEventListener('beforeunload', beforeUnload)
 
     <UiModal v-model="discardOpen" title="Заменить локальный черновик?">
       <p>Несохранённые изменения будут удалены из формы. Серверная версия откроется для дальнейшей работы.</p>
-      <div class="actions"><UiButton variant="secondary" @click="discardOpen = false">Оставить черновик</UiButton><UiButton @click="accept">Использовать серверную версию</UiButton></div>
+      <div class="actions"><UiButton variant="secondary" @click="discardOpen = false">Оставить черновик</UiButton><UiButton @click="accept">Открыть сохранённую версию</UiButton></div>
     </UiModal>
     <UiModal v-model="leaveOpen" title="Есть несохранённые изменения">
       <p>При уходе локальный черновик будет утрачен. Уже отправленная операция может завершиться на сервере.</p>

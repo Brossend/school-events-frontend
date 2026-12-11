@@ -35,7 +35,7 @@
 .event-select { padding: 0; border: 0; color: inherit; background: none; font-weight: 600; text-align: left; font-size: inherit; }
 .event-select:hover { color: var(--color-primary); text-decoration: underline; }
 .event-card--selected { border-color: var(--color-primary); }
-.dashboard-bottom { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; align-items: start; }
+.dashboard-bottom { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
 .dashboard-bottom .ui-card { box-shadow: 0 4px 20px #173c270f; }
 .dashboard-bottom h2 { font-size: 18px; line-height: 1.5; }
 .dashboard-counts { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 16px 0; color: var(--color-muted); font-size: 12px; }
@@ -121,7 +121,6 @@
 .event-detail .ui-card { display: grid; gap: 24px; }
 @media (min-width: 600px) and (max-width: 1199px) {
   .hero-occasion { width: 180px; }
-  .dashboard-bottom { grid-template-columns: minmax(0, 1fr) 260px; }
   .calendar-composition { grid-template-columns: 1fr; }
   .month-cell { min-height: 90px; }
   .calendar-event-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }

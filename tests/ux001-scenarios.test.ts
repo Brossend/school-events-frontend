@@ -70,7 +70,7 @@ describe('UX001 scenario presentation regressions', () => {
   it('searches calendar events on Enter without advancing or validating the wizard', async () => {
     const w = constructor(); await w.get('input[value=calendar]').setValue(true)
     await w.get('input[type=search]').setValue('День науки'); await w.get('input[type=search]').trigger('keydown', { key: 'Enter' })
-    expect(w.text()).toContain('01 / Выберите событие'); expect(w.find('.constructor-errors').exists()).toBe(false); w.unmount()
+    expect(w.get('#constructor-step').text()).toBe('Выберите событие'); expect(w.find('.constructor-errors').exists()).toBe(false); w.unmount()
   })
   it('focuses the first server error and keeps later step errors beside their fields', async () => {
     const request = vi.fn().mockRejectedValue(new ApiError(422, 'VALIDATION', 'Проверьте DTO', [{ field: 'participants_count', message: 'Уточните participants_count' }, { field: 'available_resources.0', message: 'Уточните available_resources[0]' }]))
@@ -84,7 +84,7 @@ describe('UX001 scenario presentation regressions', () => {
     expect(w.text()).not.toContain('Проверьте поля')
     expect(document.activeElement?.id).toBe('field-participants_count')
     await w.findAll('nav button')[3]!.trigger('click'); await flushPromises()
-    expect(w.text()).toContain('04 / Цели и ресурсы')
+    expect(w.get('#constructor-step').text()).toBe('Цели и ресурсы')
     expect(w.get('#field-custom_resources').attributes('aria-invalid')).toBe('true'); w.unmount()
   })
 })

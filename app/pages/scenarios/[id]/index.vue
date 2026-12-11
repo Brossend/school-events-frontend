@@ -23,11 +23,11 @@ watch(() => [route.params.id, auth.user?.id, auth.tenant?.school_id], () => { so
   <div class="generation-page scenario-reader">
     <UiCard v-if="pending" class="scenario-loading"><UiState kind="loading" title="Загружаем сценарий" /></UiCard>
     <UiCard v-else-if="error">
-      <NuxtLink to="/events">← Мои мероприятия</NuxtLink>
-      <UiState kind="error" title="Сценарий недоступен" :description="teacherText(error.message)"><UiButton @click="refresh">Повторить чтение</UiButton></UiState>
+      <NuxtLink to="/events">← Мои сценарии</NuxtLink>
+      <UiState kind="error" title="Сценарий недоступен" :description="teacherText(error.message)"><UiButton @click="refresh">Загрузить ещё раз</UiButton></UiState>
     </UiCard>
     <ScenarioResult v-else-if="data && shown" :scenario="shown" :school-name="auth.tenant?.school_name" :show-diagnostics="auth.systemRole === 'system_admin'" @inspect="inspect">
-      <template #navigation><NuxtLink to="/events" class="scenario-back">← Мои мероприятия</NuxtLink></template>
+      <template #navigation><NuxtLink to="/events" class="scenario-back">← Мои сценарии</NuxtLink></template>
       <template #actions>
         <div class="scenario-main-actions">
           <NuxtLink v-if="['teacher', 'school_admin'].includes(auth.tenant?.role ?? '')" :to="`/scenarios/${data.id}/edit`" class="ui-button ui-button--primary">Редактировать</NuxtLink>

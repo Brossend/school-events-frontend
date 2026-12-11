@@ -16,6 +16,5 @@ defineEmits<{ select: [id: string] }>()
     <h3><button v-if="selectable" class="event-select" :aria-pressed="selected" @click="$emit('select', event.id)">{{ event.title }}</button><NuxtLink v-else :to="eventPath(event.id)">{{ event.title }}</NuxtLink></h3>
     <p class="event-card__description">{{ event.description }}</p>
     <p class="muted event-card__date">{{ dateLabel || (date ? formatDate(date) : 'Точная дата недоступна') }}</p>
-    <NuxtLink :to="eventPath(event.id)" class="event-card__link">Открыть событие<img src="/icons/arrow-up-right.svg" width="17" height="17" alt=""></NuxtLink>
   </article>
 </template>

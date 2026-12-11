@@ -59,8 +59,8 @@ onBeforeUnmount(controller.reset)
     <UiAlert v-if="profile && !editable">Профиль доступен для просмотра. Изменения может сохранять администратор этой школы или системный администратор.</UiAlert>
     <UiAlert v-if="error" tone="error">{{ error.message }}</UiAlert>
     <UiAlert v-if="notice">{{ notice }}</UiAlert>
-    <UiAlert v-if="uncertain || needsReconcile" tone="warning">Ввод сохранён. Сверьте актуальный профиль с введёнными значениями. Повторной записи не было.<UiButton variant="secondary" :loading="loading" @click="controller.load(true)">Проверить состояние на сервере</UiButton></UiAlert>
-    <details v-if="profile && (uncertain || needsReconcile || error || notice)" class="school-profile-server-values ui-card"><summary>Последние полученные данные сервера</summary><dl><div><dt>Полное наименование</dt><dd>{{ profile.name }}</dd></div><div><dt>Краткое наименование</dt><dd>{{ profile.short_name || 'Не указано' }}</dd></div><div><dt>Населённый пункт</dt><dd>{{ profile.city }}</dd></div><div><dt>ИНН</dt><dd>{{ profile.inn || 'Не указан' }}</dd></div><div v-for="field in settings" :key="field.key"><dt>{{ field.label }}</dt><dd>{{ typeof profile.settings[field.key] === 'string' ? profile.settings[field.key] : 'Не указано' }}</dd></div><div><dt>Описание школы</dt><dd>{{ typeof profile.settings.description === 'string' ? profile.settings.description : 'Не указано' }}</dd></div></dl></details>
+    <UiAlert v-if="uncertain || needsReconcile" tone="warning">Ввод сохранён. Сверьте актуальный профиль с введёнными значениями. Повторной записи не было.<UiButton variant="secondary" :loading="loading" @click="controller.load(true)">Проверить сохранение</UiButton></UiAlert>
+    <details v-if="profile && (uncertain || needsReconcile || error || notice)" class="school-profile-server-values ui-card"><summary>Текущие данные школы</summary><dl><div><dt>Полное наименование</dt><dd>{{ profile.name }}</dd></div><div><dt>Краткое наименование</dt><dd>{{ profile.short_name || 'Не указано' }}</dd></div><div><dt>Населённый пункт</dt><dd>{{ profile.city }}</dd></div><div><dt>ИНН</dt><dd>{{ profile.inn || 'Не указан' }}</dd></div><div v-for="field in settings" :key="field.key"><dt>{{ field.label }}</dt><dd>{{ typeof profile.settings[field.key] === 'string' ? profile.settings[field.key] : 'Не указано' }}</dd></div><div><dt>Описание школы</dt><dd>{{ typeof profile.settings.description === 'string' ? profile.settings.description : 'Не указано' }}</dd></div></dl></details>
     <UiState v-if="loading" kind="loading" title="Загружаем профиль школы" />
     <UiButton v-if="error && !profile && !loading && api.permissions().read" variant="secondary" @click="controller.load()">Повторить загрузку</UiButton>
     <div v-if="profile && draft" class="school-profile-grid">
@@ -82,7 +82,7 @@ onBeforeUnmount(controller.reset)
           <UiTextarea v-model="draft.settings.description" label="Описание школы" :disabled="locked" :error="issues['settings.description']" maxlength="1000" rows="4" />
           <UiAlert v-if="issues.settings" tone="error">{{ issues.settings }}</UiAlert>
         </UiCard>
-        <div v-if="editable" class="school-profile-actions actions"><UiButton type="submit" :disabled="locked" :loading="pending">Сохранить изменения</UiButton><UiButton variant="secondary" :disabled="pending || loading" @click="controller.useServerValues">Использовать данные сервера</UiButton></div>
+        <div v-if="editable" class="school-profile-actions actions"><UiButton type="submit" :disabled="locked" :loading="pending">Сохранить изменения</UiButton><UiButton variant="secondary" :disabled="pending || loading" @click="controller.useServerValues">Вернуть сохранённые значения</UiButton></div>
       </form>
       <div v-else class="school-profile-form">
         <UiCard v-for="section in readOnlySections" :key="section.title" class="school-profile-card">
@@ -97,7 +97,7 @@ onBeforeUnmount(controller.reset)
       </div>
       <aside class="school-profile-details">
         <UiCard class="school-profile-card school-profile-summary"><h2>Данные школы</h2><dl class="school-profile-statistics"><div class="school-profile-stat"><dt>Активные педагоги</dt><dd>{{ profile.active_teachers_count }}</dd></div><div class="school-profile-stat"><dt>Действующие традиции</dt><dd>{{ profile.traditions_count }}</dd></div><div><dt>Создана</dt><dd>{{ schoolDate(profile.created_at) }}</dd></div><div><dt>Обновлена</dt><dd>{{ schoolDate(profile.updated_at) }}</dd></div></dl></UiCard>
-        <UiCard class="school-profile-card"><h2>{{ roleLabel }}</h2><p>{{ auth.user?.name }}</p><NuxtLink to="/profile">Мой профиль и членства</NuxtLink></UiCard>
+        <UiCard class="school-profile-card"><h2>{{ roleLabel }}</h2><p>{{ auth.user?.name }}</p><NuxtLink to="/profile">Мой профиль</NuxtLink></UiCard>
         <NuxtLink v-if="auth.tenant?.school_id === profile.id" to="/traditions">Традиции школы</NuxtLink>
       </aside>
     </div>

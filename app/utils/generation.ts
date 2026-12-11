@@ -2,7 +2,7 @@ import { parseQualityReview } from './quality-review'
 import type { GenerationRun, JsonValue, ScenarioResult, ScenarioRevision } from '../types/generation'
 import { ApiError } from './api-error'
 export const runStatuses = ['queued', 'running', 'completed', 'failed', 'timed_out'] as const
-export const runLabels = { queued: 'В очереди', running: 'Генерация выполняется', completed: 'Генерация завершена', failed: 'Не удалось создать сценарий', timed_out: 'Сервер завершил ожидание по таймауту' }
+export const runLabels = { queued: 'В очереди', running: 'Готовим сценарий', completed: 'Сценарий готов', failed: 'Не удалось создать сценарий', timed_out: 'Подготовка заняла слишком много времени' }
 export function terminal(status: string) { return ['completed', 'failed', 'timed_out'].includes(status) }
 export function failureMessage(run: Pick<GenerationRun, 'status' | 'error_code'>) { if (run.status === 'timed_out') return 'Превышен серверный лимит выполнения задачи. Исходные параметры сохранены; проверьте возможность новой попытки.'; if (run.error_code === 'VALIDATION_FAILED') return 'Не удалось подготовить корректный сценарий. Условия мероприятия сохранены, можно повторить генерацию.'; if (run.error_code === 'DISPATCH_FAILED') return 'Не удалось передать запрос на выполнение. Проверьте состояние перед повторным действием.'; return 'Сервер не смог завершить генерацию. Исходные параметры сохранены. Можно перечитать состояние и проверить возможность новой попытки.' }
 export function record(value: unknown): Record<string, unknown> { if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Некорректный объект в ответе сервера.'); return value as Record<string, unknown> }

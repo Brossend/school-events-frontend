@@ -39,22 +39,21 @@ onMounted(() => {
 onBeforeUnmount(() => { window.removeEventListener('storage', storageChanged); launcher.reset() })
 </script>
 <template>
-  <UiState v-if="autoLaunch && pending" kind="loading" title="Запускаем генерацию" />
+  <UiState v-if="autoLaunch && pending" kind="loading" title="Готовим сценарий" />
   <section v-else class="generation-launch" aria-labelledby="generation-launch-title">
-    <h2 id="generation-launch-title">Подготовить сценарий</h2>
-    <p>Результат нужно проверить перед проведением.</p>
-    <UiAlert v-if="!canLaunch" tone="warning">Запуск доступен автору запроса или системному администратору.</UiAlert>
+    <h2 id="generation-launch-title">Сценарий мероприятия</h2>
+    <UiAlert v-if="!canLaunch" tone="warning">Подготовить сценарий может автор или системный администратор.</UiAlert>
     <UiAlert v-if="error" tone="error">{{ teacherText(error.message) }}</UiAlert>
     <UiAlert v-if="receipt && !receipt.runId && !receipt.scenarioId && !pending" tone="warning">
       <strong>{{ receipt.phase === 'rejected' ? 'Запуск не принят' : 'Результат запуска неизвестен' }}</strong>
-      <p>Проверка прежнего запуска не создаёт дубликат. Проверить его можно в течение 23 часов.</p>
+      <p>Сценарий мог уже создаться. Проверьте готовность.</p>
     </UiAlert>
     <UiAlert v-if="canRetryNew" tone="warning">Предыдущая попытка завершена сервером без результата. Для новой попытки нужно ваше подтверждение.</UiAlert>
     <div class="generation-actions">
       <UiButton v-if="canLaunch && ((!receipt?.runId && !receipt?.scenarioId) || canRetryNew)" :loading="pending" :disabled="error?.code === 'GENERATION_STORAGE' || previous.pending.value" @click="openLaunch">
-        {{ pending ? 'Отправляем запрос' : canRetryNew ? 'Новая попытка после ошибки' : receipt ? 'Проверить прежний запуск' : 'Начать генерацию' }}
+        {{ pending ? 'Отправляем запрос' : canRetryNew ? 'Новая попытка после ошибки' : receipt ? 'Проверить готовность' : 'Подготовить сценарий' }}
       </UiButton>
-      <NuxtLink v-if="receipt?.runId" :to="`/generation-runs/${receipt.runId}`" class="ui-button" :class="canRetryNew ? 'ui-button--secondary' : 'ui-button--primary'">Открыть состояние генерации</NuxtLink>
+      <NuxtLink v-if="receipt?.runId" :to="`/generation-runs/${receipt.runId}`" class="ui-button" :class="canRetryNew ? 'ui-button--secondary' : 'ui-button--primary'">Проверить готовность</NuxtLink>
       <NuxtLink v-else-if="receipt?.scenarioId" :to="`/scenarios/${receipt.scenarioId}`" class="ui-button ui-button--primary">Открыть существующий сценарий</NuxtLink>
     </div>
     <UiModal v-model="confirm" :title="canRetryNew ? 'Подтвердить новую попытку?' : 'Восстановить прежний запуск?'">

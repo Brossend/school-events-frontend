@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { createRegistryController } from '~/utils/registry-controller'
 definePageMeta({ access: { tenant: true } })
-useHead({ title: 'Мои мероприятия · Школьные события' })
+useHead({ title: 'Мои сценарии · Школьные события' })
 const auth=useAuthStore(),context=()=>({user:auth.user?.id??'',school:auth.tenant?.school_id??'',role:auth.tenant?.role??'',authenticated:auth.authenticated})
 const identity=computed(()=>JSON.stringify(context())),ctrl=createRegistryController(useRegistryApi(),context,{getItem:key=>sessionStorage.getItem(key),setItem:(key,value)=>sessionStorage.setItem(key,value),removeItem:key=>sessionStorage.removeItem(key)})
 const {query,page,listError,loading,dialog,busy}=ctrl

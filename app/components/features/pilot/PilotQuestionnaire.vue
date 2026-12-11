@@ -33,7 +33,7 @@ const yesNo = [{ value: 'yes', label: 'Да' }, { value: 'no', label: 'Нет' }
   <section class="fe010 pilot-questionnaire">
     <header class="fe010-heading"><h1>Анкета педагога</h1><p>Расскажите, как вы готовили мероприятие по сценарию.</p></header>
     <UiAlert v-if="isolated" tone="warning">Синтетический тестовый контур. Эта анкета не является результатом настоящего исследования.</UiAlert>
-    <UiCard v-if="submitted" class="fe010-panel fe010-form" role="status"><h2>Анкета принята</h2><p>Спасибо за обратную связь.</p><p>Код ответа для организатора: <code>{{ submitted.id }}</code></p><p>Сокращение времени по расчёту сервера: {{ submitted.relative_time_saving_percent }}%.</p><UiBadge v-if="submitted.is_synthetic" tone="warning">Синтетические данные</UiBadge></UiCard>
+    <UiCard v-if="submitted" class="fe010-panel fe010-form" role="status"><h2>Анкета принята</h2><p>Спасибо за обратную связь.</p><p>Код ответа для организатора: <code>{{ submitted.id }}</code></p><p>Экономия времени: {{ submitted.relative_time_saving_percent }}%.</p><UiBadge v-if="submitted.is_synthetic" tone="warning">Синтетические данные</UiBadge></UiCard>
     <UiCard v-else-if="usedInvitation" class="fe010-panel fe010-form" role="status"><h2>Приглашение уже использовано</h2><p>Для нового ответа нужен другой код приглашения.</p><UiAlert v-if="error" tone="error">{{ error.message }}</UiAlert><UiButton variant="secondary" @click="freshForm">Новая анкета с другим приглашением</UiButton></UiCard>
     <form v-else class="fe010-panel fe010-form" autocomplete="off" @submit.prevent="valid && !pending && !uncertain && (confirmation = true)">
       <section class="research-question-group">

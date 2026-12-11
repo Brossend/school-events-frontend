@@ -8,6 +8,7 @@ const saver=createExportBlobSaver(),ctrl=createExportController(useExportApi({..
 const {format,receipt,snapshot,history,job,error,pending,pause,gate,activeEntry,storageBlocked,downloaded}=ctrl
 const jobPanel = useTemplateRef<HTMLElement>('jobPanel')
 const newAllowed = computed(() => !!receipt.value?.jobId && history.value.some(entry => entry.id === receipt.value?.jobId && ['ready', 'failed'].includes(entry.status)))
+const previousFiles = computed(() => history.value.filter(entry => entry.id !== job.value?.id))
 const accepted = computed(() => receipt.value?.phase === 'accepted' && !!receipt.value.jobId)
 const showingAccepted = computed(() => accepted.value && receipt.value?.jobId === job.value?.id)
 const createBlocked = computed(() => props.disabled || !!gate.value || storageBlocked.value)
@@ -43,10 +44,10 @@ onBeforeUnmount(()=>{document.removeEventListener('visibilitychange',visibility)
             <NuxtLink v-if="needsReview && !disabled" :to="{ path: `/scenarios/${scenarioId}`, query: { review: '1' } }" @click="open = false">К проверке и подтверждению</NuxtLink>
           </div>
           <ExportFormatPicker :model-value="format" :disabled="!!pending" @update:model-value="ctrl.select" />
-          <UiAlert v-if="receipt?.phase === 'uncertain'" tone="warning">Статус запроса неизвестен. Проверьте прежний запрос, чтобы избежать дубля.</UiAlert>
+          <UiAlert v-if="receipt?.phase === 'uncertain'" tone="warning">Файл мог уже создаться. Проверьте его готовность.</UiAlert>
           <div v-if="!showingAccepted" class="export-actions export-create">
             <UiButton :loading="pending === 'create'" :disabled="!!pending || (!accepted && createBlocked)" @click="ctrl.create(false)">
-              {{ accepted ? 'Показать статус' : receipt?.phase === 'uncertain' ? 'Проверить запрос' : 'Сформировать файл' }}
+              {{ accepted ? 'Показать статус' : receipt?.phase === 'uncertain' ? 'Проверить готовность' : 'Сформировать файл' }}
             </UiButton>
           </div>
           <div v-if="job" ref="jobPanel" tabindex="-1">
@@ -54,7 +55,7 @@ onBeforeUnmount(()=>{document.removeEventListener('visibilitychange',visibility)
           </div>
           <p v-if="downloaded" class="export-downloaded" role="status">Скачивание началось.</p>
           <button v-if="newAllowed && !createBlocked" type="button" class="text-button export-repeat" :disabled="!!pending" @click="ctrl.create(true)">Сформировать заново</button>
-          <ExportHistory :entries="history" :busy="!!pending || disabled" @refresh="ctrl.refresh" @show="showHistoryJob" @download="ctrl.download" />
+          <ExportHistory :entries="previousFiles" :busy="!!pending || disabled" @refresh="ctrl.refresh" @show="showHistoryJob" @download="ctrl.download" />
         </template>
         <UiButton v-else variant="secondary" @click="ctrl.open">Повторить загрузку</UiButton>
       </div>

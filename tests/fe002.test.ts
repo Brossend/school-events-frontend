@@ -93,7 +93,10 @@ describe('calendar URL and supported API filters', () => {
     const event = { id: 'e/1', title: 'Событие', description: 'Описание', event_type: 'regional' }
     const wrapper = mount(EventCard, { props: { event, selectable: true }, global })
     expect(wrapper.text()).toContain('Точная дата недоступна')
-    expect(wrapper.get('a').attributes('href')).toBe(eventPath('e/1'))
+    expect(wrapper.find('a').exists()).toBe(false)
+    const directCard = mount(EventCard, { props: { event }, global })
+    expect(directCard.get('a').attributes('href')).toBe(eventPath('e/1'))
+    directCard.unmount()
     expect(eventPath('e/1')).toBe('/calendar/e%2F1')
     await wrapper.get('button').trigger('click')
     expect(wrapper.emitted('select')).toEqual([['e/1']])
