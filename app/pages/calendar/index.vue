@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { vMotion, vStableLoading } from '~/utils/motion'
+import { vStableLoading } from '~/utils/motion'
 import { academicYear, calendarQuery, calendarEventDates, calendarDateLabel, monthBounds, monthLabel, shiftMonth, eventCount, type CalendarState } from '~/utils/calendar'
 definePageMeta({ access: { catalog: true } })
 useHead({ title: 'Календарь событий · Школьные события' })
@@ -9,7 +9,7 @@ const draft = reactive({ q: filters.value.q, from: filters.value.from, to: filte
 watch(filters, value => Object.assign(draft, { q: value.q, from: value.from, to: value.to, region_code: value.region_code, per_page: String(value.per_page) }))
 const validation = computed(() => filters.value.from > filters.value.to ? 'Дата начала не может быть позже даты окончания.' : '')
 const queryKey = computed(() => JSON.stringify(calendarQuery(filters.value)))
-const { data, pending, error, refresh } = useProvenanceResource(signal => api.request('get', '/calendar-events', { query: calendarQuery(filters.value), signal, reportError: false }), () => queryKey.value, () => !validation.value, { retainWhileLoading: true })
+const { data, pending, error, refresh } = useProvenanceResource(signal => api.request('get', '/calendar-events', { query: calendarQuery(filters.value), signal, reportError: false }), () => queryKey.value, () => !validation.value, { retainWhileLoading: true, snapshotList: 'calendar' })
 const selectedId = ref('')
 const resultFilters = shallowRef(filters.value)
 watch(data, value => {
@@ -57,7 +57,7 @@ function reset() { void update({ q: '', type: '', region_code: '', page: 1, ...m
     <section v-stable-loading="pending" aria-labelledby="results-heading" class="calendar-results ui-refresh-region"><UiRefreshStatus v-if="pending && data" /><div class="section-heading"><h2 id="results-heading">События выбранного периода</h2><span v-if="data" class="muted">{{ resultFilters.from }} — {{ resultFilters.to }}</span></div>
       <UiCard v-if="pending && !data"><UiState kind="loading" layout="list" title="Загружаем события" /></UiCard>
       <UiCard v-else-if="error"><UiState kind="error" title="Не удалось загрузить календарь" :description="error.message"><UiButton @click="refresh">Повторить</UiButton></UiState></UiCard>
-      <template v-else-if="data && !validation"><div v-if="data.data.length" v-motion="data" class="calendar-event-list motion-reveal" :aria-busy="pending || undefined"><EventCard v-for="event in data.data" :key="event.id" :event="event" :date="calendarEventDates(event, resultFilters.from, resultFilters.to)[0]" :date-label="calendarDateLabel(event, resultFilters.from, resultFilters.to)" :selectable="filters.view === 'month'" :selected="selected?.id === event.id" @select="selectedId = $event" /></div><UiCard v-else class="calendar-empty"><UiState kind="empty" :title="filters.type === 'regional' ? 'Региональные события не найдены' : 'События не найдены'" /></UiCard><UiPagination :meta="data.meta" :disabled="pending" @change="update({ page: $event }, false)" /></template>
+      <template v-else-if="data && !validation"><div v-if="data.data.length" class="calendar-event-list" :aria-busy="pending || undefined"><EventCard v-for="event in data.data" :key="event.id" :event="event" :date="calendarEventDates(event, resultFilters.from, resultFilters.to)[0]" :date-label="calendarDateLabel(event, resultFilters.from, resultFilters.to)" :selectable="filters.view === 'month'" :selected="selected?.id === event.id" @select="selectedId = $event" /></div><UiCard v-else class="calendar-empty"><UiState kind="empty" :title="filters.type === 'regional' ? 'Региональные события не найдены' : 'События не найдены'" /></UiCard><UiPagination :meta="data.meta" :disabled="pending" @change="update({ page: $event }, false)" /></template>
     </section>
   </div>
 </template>

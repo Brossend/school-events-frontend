@@ -3,7 +3,6 @@ import type { ComparisonType, VariantKey } from '~/types/comparisons'
 import { comparisonStatus, comparisonText, comparisonTypes, comparisonsTestBackend } from '~/utils/comparisons'
 import { createComparisonsController } from '~/utils/comparisons-controller'
 import type { RegistryEntry } from '~/types/registry'
-import { vMotion } from '~/utils/motion'
 import { createLatestResource } from '~/utils/latest-resource'
 import { registryDefaults } from '~/utils/registry'
 import { displayDate } from '~/utils/provenance'
@@ -170,7 +169,7 @@ async function choose(key: VariantKey) {
       <UiRefreshStatus v-if="pending === 'history' && history.length" />
       <UiState v-if="pending === 'history' && !history.length" kind="loading" layout="list" title="Загружаем сравнения" />
       <UiState v-else-if="!history.length && !error" kind="empty" title="Сравнений пока нет" :description="canMutate ? 'Начните с выбора готового сценария.' : undefined" />
-      <ul v-else-if="history.length" v-motion="history" class="comparison-history__list motion-reveal" :aria-busy="pending === 'history' || undefined">
+      <ul v-else-if="history.length" class="comparison-history__list" :aria-busy="pending === 'history' || undefined">
         <li v-for="item in history" :key="item.id" class="fe010-panel research-list-row">
           <div class="research-item-text">
             <h2>{{ comparisonTypes[item.comparison_type] }}</h2>
@@ -195,7 +194,7 @@ async function choose(key: VariantKey) {
         <UiState v-else-if="scenariosError" kind="error" title="Список сценариев недоступен" :description="scenariosError.message" />
         <div v-else-if="scenarioPage" class="motion-stack ui-refresh-region">
           <UiRefreshStatus v-if="scenariosLoading" />
-          <ul v-motion="scenarioPage" class="comparison-history__list" :aria-busy="scenariosLoading || undefined">
+          <ul class="comparison-history__list" :aria-busy="scenariosLoading || undefined">
             <li v-for="entry in readyScenarios" :key="entry.id" class="research-list-row research-scenario-row">
               <strong>{{ entry.title }}</strong>
               <UiButton variant="secondary" :disabled="sourceLoading || !!pending" @click="pickScenario(entry)">Выбрать</UiButton>
@@ -258,7 +257,7 @@ async function choose(key: VariantKey) {
             </dl>
           </section>
           <ScenarioQualityNotice :review="comparison.quality_review?.B" />
-          <div class="comparison-grid motion-reveal">
+          <div class="comparison-grid">
             <ComparisonVariantCard
               v-for="variant in variantData?.variants ?? comparison.variants"
               :key="`${comparison.id}:${variant.variant_key}`"

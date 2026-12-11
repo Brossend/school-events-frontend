@@ -8,7 +8,8 @@ export function useProvenanceResource<T>(
 ) {
   const auth = useAuthStore()
   const context = () => JSON.stringify([auth.authenticated, auth.user?.id, auth.tenant?.school_id, auth.tenant?.role, auth.systemRole])
-  const resource = createLatestResource(load, context, options)
+  const snapshots = options?.snapshotList ? auth.listSnapshots<T>(options.snapshotList) : undefined
+  const resource = createLatestResource(load, context, options, snapshots && { list: snapshots, query: dependencies })
   watch(() => [context(), dependencies(), enabled()], () => {
     if (auth.authenticated && (auth.tenant || canReviewSources(auth.systemRole)) && enabled()) void resource.refresh()
     else resource.reset()

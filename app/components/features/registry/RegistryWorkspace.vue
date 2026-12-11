@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import UiRefreshStatus from '../../ui/UiRefreshStatus.vue'
-import { vMotion, vStableLoading } from '~/utils/motion'
+import { vStableLoading } from '~/utils/motion'
 import type { RegistryAction, RegistryDialog, RegistryEntry, RegistryPage, RegistryQuery } from '~/types/registry'
 defineProps<{query:RegistryQuery;page:RegistryPage|null;loading?:boolean;error?:Error|null;busy?:boolean;dialog:RegistryDialog|null;mutations?:boolean}>()
 defineEmits<{change:[patch:Partial<RegistryQuery>];refresh:[];action:[entry:RegistryEntry,action:RegistryAction];close:[];confirm:[];reconcile:[];prepareAgain:[]}>()
@@ -20,21 +20,21 @@ defineEmits<{change:[patch:Partial<RegistryQuery>];refresh:[];action:[entry:Regi
     </div>
 
     <div v-stable-loading="!!loading" class="registry-results ui-refresh-region">
-      <UiRefreshStatus v-if="loading && page?.data.length" />
-      <UiState v-if="loading && !page?.data.length" kind="loading" layout="cards" title="Загружаем сценарии" />
+      <UiRefreshStatus v-if="loading && page" />
+      <UiState v-if="loading && !page" kind="loading" layout="cards" title="Загружаем сценарии" />
       <UiCard v-else-if="error">
         <UiState kind="error" title="Список недоступен" :description="error.message">
           <UiButton @click="$emit('refresh')">Повторить чтение</UiButton>
         </UiState>
       </UiCard>
       <template v-else-if="page">
-        <div v-if="page.data.length" v-motion="page" class="registry-grid motion-reveal" :aria-busy="loading || undefined">
+        <div v-if="page.data.length" class="registry-grid" :aria-busy="loading || undefined">
           <RegistryCard
             v-for="entry in page.data" :key="entry.id" :entry="entry" :mutations="mutations" :busy="busy || loading"
             @action="(item, action) => $emit('action', item, action)"
           />
         </div>
-        <section v-else class="registry-empty motion-reveal">
+        <section v-else class="registry-empty">
           <span><img src="/icons/fe009/files-empty.svg" width="40" height="40" alt=""></span>
           <h2>{{ query.q ? 'Ничего не найдено' : query.view === 'archived' ? 'Архив пока пуст' : 'Сценариев пока нет' }}</h2>
           <p v-if="query.q">Измените запрос или выберите другой раздел.</p>

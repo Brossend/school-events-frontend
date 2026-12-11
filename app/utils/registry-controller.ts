@@ -1,19 +1,53 @@
 import { ref, shallowRef } from 'vue'
 import type { RegistryAction, RegistryContext, RegistryDetail, RegistryDialog, RegistryEntry, RegistryMarker, RegistryPage, RegistryQuery, RegistryServices } from '../types/registry'
+import type { ListSnapshots } from './list-snapshots'
 import { ApiError } from './api-error'
 import { actionSatisfied, registryDefaults } from './registry'
 export const registryMarkerKey = (c: RegistryContext, id: string) => `fe009:mutation:${c.user}:${c.school}:${id}`
 type MarkerStore = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
-export function createRegistryController(service: RegistryServices, context: () => RegistryContext, storage: MarkerStore, timeout=60000) {
+export function createRegistryController(service: RegistryServices, context: () => RegistryContext, storage: MarkerStore, timeout=60000, snapshots?: ListSnapshots<RegistryPage>) {
   const query=ref(registryDefaults()), page=shallowRef<RegistryPage|null>(null), listError=shallowRef<Error|null>(null), loading=ref(false), dialog=shallowRef<RegistryDialog|null>(null), busy=ref(false)
   let pageScope = ''
   let epoch=0, readVersion=0, readAbort:AbortController|undefined, actionAbort:AbortController|undefined
   const scope=()=>JSON.stringify(context()), permitted=()=>{const c=context();return c.authenticated&&!!c.user&&!!c.school&&['teacher','school_admin'].includes(c.role)}
   function reset(){epoch++;readVersion++;readAbort?.abort();actionAbort?.abort();page.value=null;listError.value=null;loading.value=false;dialog.value=null;busy.value=false;query.value=registryDefaults()}
-  async function refresh(){readAbort?.abort();const token=++readVersion,identity=scope(),active=new AbortController();readAbort=active;if (pageScope !== identity) page.value=null;listError.value=null;loading.value=true;const timer=setTimeout(()=>active.abort(),timeout),valid=()=>token===readVersion&&identity===scope()&&!active.signal.aborted
-    try{const result=await service.list({...query.value},active.signal);if(!valid())return;if(!result.data.length&&result.meta.current_page>result.meta.last_page){query.value={...query.value,page:Math.max(1,result.meta.last_page)};await refresh();return}pageScope=identity;page.value=result}
-    catch(e){if(token===readVersion&&identity===scope()){page.value=null;listError.value=active.signal.aborted?new Error('Время чтения списка истекло. Повторите обновление.'):e instanceof Error?e:new Error('Не удалось прочитать список.')}}
-    finally{clearTimeout(timer);if(token===readVersion)loading.value=false}
+  async function refresh() {
+    readAbort?.abort()
+    const token = ++readVersion, identity = scope(), active = new AbortController()
+    const request = { ...query.value }, key = JSON.stringify([identity, request])
+    readAbort = active
+    if (pageScope !== identity) page.value = null
+    const cached = snapshots?.get(key)
+    if (cached) {
+      pageScope = identity
+      page.value = cached
+    }
+    listError.value = null
+    loading.value = true
+    const timer = setTimeout(() => active.abort(), timeout)
+    const current = () => token === readVersion && identity === scope()
+    try {
+      const result = await service.list(request, active.signal)
+      if (!current() || active.signal.aborted) return
+      if (!result.data.length && result.meta.current_page > result.meta.last_page) {
+        query.value = { ...request, page: Math.max(1, result.meta.last_page) }
+        await refresh()
+        return
+      }
+      snapshots?.set(key, result)
+      pageScope = identity
+      page.value = result
+    } catch (error) {
+      if (!current()) return
+      snapshots?.clear()
+      page.value = null
+      listError.value = active.signal.aborted
+        ? new Error('Время чтения списка истекло. Повторите обновление.')
+        : error instanceof Error ? error : new Error('Не удалось прочитать список.')
+    } finally {
+      clearTimeout(timer)
+      if (token === readVersion) loading.value = false
+    }
   }
   async function setQuery(patch:Partial<RegistryQuery>){if(busy.value)return;dialog.value=null;query.value={...query.value,...patch,page:patch.page??1};await refresh()}
   const marker=(id:string)=>{const c=context(),text=storage.getItem(registryMarkerKey(c,id));if(!text)return null;const m=JSON.parse(text) as RegistryMarker;if(m.id!==id||m.user!==c.user||m.school!==c.school||!['archive','restore','delete'].includes(m.action)||!Number.isFinite(m.sentAt))throw new Error('Квитанция действия повреждена. Новая мутация заблокирована; обратитесь к администратору.');return m}
@@ -31,7 +65,7 @@ export function createRegistryController(service: RegistryServices, context: () 
   async function confirm(){const d=dialog.value;if(!d||d.phase!=='confirm'||busy.value||!permitted())return;const captured={...context()},generation=epoch;let sent=false
     await action(async(s,valid)=>{try{setDialog(d,{phase:'checking',message:'Перечитываем актуальное состояние перед действием.'});const detail=await service.detail(d.id,s);if(!valid()||!permitted())return;d.title=detail.title;if(localGate(d,detail)){if(dialog.value?.phase==='done')await refresh();return}
         const receipt:RegistryMarker={id:d.id,action:d.action,user:captured.user,school:captured.school,sentAt:Date.now()};try{storage.setItem(registryMarkerKey(captured,d.id),JSON.stringify(receipt))}catch{throw new Error('Не удалось сохранить квитанцию. Мутация не отправлена.')}
-        if(!valid()||!permitted())return;sent=true;setDialog(d,{phase:'sending',message:''});await service.mutate(d.id,d.action,s);if(!valid())return;try{storage.removeItem(registryMarkerKey(captured,d.id))}catch{/* A remaining marker forces a safe read on reopening. */}
+        if(!valid()||!permitted())return;sent=true;snapshots?.clear();setDialog(d,{phase:'sending',message:''});await service.mutate(d.id,d.action,s);if(!valid())return;try{storage.removeItem(registryMarkerKey(captured,d.id))}catch{/* A remaining marker forces a safe read on reopening. */}
         setDialog(d,{phase:'done',message:d.action==='delete'?'Сервер подтвердил удаление. Восстановление удалённого сценария не предусмотрено.':d.action==='archive'?'Сценарий перенесён в архив.':'Сценарий восстановлен. Источники, модерация и согласование автоматически не обновлялись.'});await refresh()
       }catch(e){if(generation!==epoch||dialog.value?.id!==d.id||JSON.stringify(captured)!==scope())return;const unknown=sent&&(!(e instanceof ApiError)||e.status===0||e.status===408||e.status>=500||s.aborted);if(!unknown&&sent){try{storage.removeItem(registryMarkerKey(captured,d.id))}catch{/* Retain conservative recovery. */}}setDialog(d,{phase:unknown?'uncertain':e instanceof ApiError&&[403,404,409].includes(e.status)?'blocked':'error',message:unknown?'Результат действия неизвестен. Сначала сверьте состояние с сервером. Новый запрос автоматически не отправляется.':sent?'Сервер отказал в действии.':'Мутация не отправлена.',error:e instanceof Error?e:new Error('Ошибка действия')})}
     })

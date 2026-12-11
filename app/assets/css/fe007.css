@@ -30,3 +30,7 @@
 
 .scenario-review-dialog .teacher-signoff fieldset { gap: 12px; }
 .scenario-review-dialog .ui-alert .ui-button { margin-top: 8px; }
+
+.quality-notice code { white-space: normal; overflow-wrap: anywhere; }
+.quality-notice li { margin-top: 12px; }
+.quality-notice p { overflow-wrap: anywhere; }

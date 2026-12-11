@@ -13,6 +13,7 @@ import CalendarTypes from '../app/components/features/calendar/CalendarTypes.vue
 import { parseDashboard } from '../app/utils/dashboard'
 import { readCalendarState, calendarQuery, calendarUrl, monthDays, monthBounds, annualDate, eventPath, shiftMonth } from '../app/utils/calendar'
 import { createLatestResource } from '../app/utils/latest-resource'
+import { createListSnapshots } from '../app/utils/list-snapshots'
 
 const payload = { data: {
   school: { id: 's1', name: 'Школа 1', short_name: null, region_code: '66', city: 'Екатеринбург' },
@@ -136,6 +137,37 @@ describe('calendar URL and supported API filters', () => {
 
 function deferred<T>() { let resolve!: (v: T) => void; let reject!: (e: Error) => void; const promise = new Promise<T>((a, b) => { resolve = a; reject = b }); return { promise, resolve, reject } }
 describe('latest request and tenant isolation', () => {
+  it('restores a recent matching list after remount and always reads the server again', async () => {
+    const snapshots = createListSnapshots()
+    const list = snapshots.list<string>('calendar')
+    let school = 'school A', query = 'October'
+    const make = (load: (signal: AbortSignal) => Promise<string>) =>
+      createLatestResource(load, () => school, {}, { list, query: () => query })
+
+    await make(async () => 'October events').refresh()
+    const reply = deferred<string>()
+    const load = vi.fn(() => reply.promise)
+    const reopened = make(load)
+    const loading = reopened.refresh()
+    expect(reopened.data.value).toBe('October events')
+    expect(load).toHaveBeenCalledOnce()
+
+    query = 'November'
+    const otherFilter = make(async () => 'November events')
+    const otherLoading = otherFilter.refresh()
+    expect(otherFilter.data.value).toBeNull()
+    await otherLoading
+    reply.resolve('updated October events')
+    await loading
+
+    school = 'school B'
+    query = 'October'
+    const otherSchool = make(async () => 'school B events')
+    const schoolLoading = otherSchool.refresh()
+    expect(otherSchool.data.value).toBeNull()
+    await schoolLoading
+  })
+
   it('keeps list results during a same-school refresh and clears them for a new school or a failed request', async () => {
     let school = 'A'
     const old = deferred<string>(), next = deferred<string>()

@@ -10,9 +10,3 @@ defineProps<{ review?: QualityReview | null; mock?: boolean }>()
     <details v-if="review?.findings.length"><summary>Замечания: {{ review.findings.length }}</summary><ul><li v-for="(finding, index) in review.findings" :key="index"><strong>{{ qualityAdvice(finding.path, finding.message) }}</strong><p v-if="finding.text">{{ teacherText(finding.text) }}</p><p class="muted">{{ teacherField(finding.path) }}</p></li></ul></details>
   </UiAlert>
 </template>
-
-<style scoped>
-.quality-notice code { white-space: normal; overflow-wrap: anywhere; }
-.quality-notice li { margin-top: 12px; }
-.quality-notice p { overflow-wrap: anywhere; }
-</style>
