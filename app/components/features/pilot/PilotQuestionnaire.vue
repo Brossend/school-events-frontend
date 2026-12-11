@@ -33,8 +33,8 @@ const yesNo = [{ value: 'yes', label: 'Да' }, { value: 'no', label: 'Нет' }
   <section class="fe010 pilot-questionnaire">
     <header class="fe010-heading"><h1>Анкета педагога</h1><p>Расскажите, как вы готовили мероприятие по сценарию.</p></header>
     <UiAlert v-if="isolated" tone="warning">Синтетический тестовый контур. Эта анкета не является результатом настоящего исследования.</UiAlert>
-    <UiCard v-if="submitted" class="fe010-panel fe010-form" role="status"><h2>Анкета принята</h2><p>Спасибо за обратную связь.</p><p>Код ответа для организатора: <code>{{ submitted.id }}</code></p><p>Экономия времени: {{ submitted.relative_time_saving_percent }}%.</p><UiBadge v-if="submitted.is_synthetic" tone="warning">Синтетические данные</UiBadge></UiCard>
-    <UiCard v-else-if="usedInvitation" class="fe010-panel fe010-form" role="status"><h2>Приглашение уже использовано</h2><p>Для нового ответа нужен другой код приглашения.</p><UiAlert v-if="error" tone="error">{{ error.message }}</UiAlert><UiButton variant="secondary" @click="freshForm">Новая анкета с другим приглашением</UiButton></UiCard>
+    <UiCard v-if="submitted" class="fe010-panel fe010-form motion-reveal" role="status"><h2>Анкета принята</h2><p>Спасибо за обратную связь.</p><p>Код ответа для организатора: <code>{{ submitted.id }}</code></p><p>Экономия времени: {{ submitted.relative_time_saving_percent }}%.</p><UiBadge v-if="submitted.is_synthetic" tone="warning">Синтетические данные</UiBadge></UiCard>
+    <UiCard v-else-if="usedInvitation" class="fe010-panel fe010-form motion-reveal" role="status"><h2>Приглашение уже использовано</h2><p>Для нового ответа нужен другой код приглашения.</p><UiAlert v-if="error" tone="error">{{ error.message }}</UiAlert><UiButton variant="secondary" @click="freshForm">Новая анкета с другим приглашением</UiButton></UiCard>
     <form v-else class="fe010-panel fe010-form" autocomplete="off" @submit.prevent="valid && !pending && !uncertain && (confirmation = true)">
       <section class="research-question-group">
         <h2>Приглашение и сценарий</h2>
@@ -55,7 +55,7 @@ const yesNo = [{ value: 'yes', label: 'Да' }, { value: 'no', label: 'Нет' }
         <h2>Что пригодилось</h2>
         <UiSelect v-model="personalized" label="Выбрали персонализированный сценарий?" :options="yesNo" placeholder="Выберите ответ" :disabled="pending || uncertain" required />
         <UiSelect v-model="cultural" label="Использовали культурный контекст?" :options="yesNo" placeholder="Выберите ответ" :disabled="pending || uncertain" required />
-        <UiSelect v-if="cultural === 'yes'" v-model="usefulness" label="Полезность культурного контекста" :options="[1,2,3,4,5].map(n => ({value:String(n),label:`${n} из 5`}))" placeholder="Оцените полезность" :disabled="pending || uncertain" required />
+        <UiSelect v-if="cultural === 'yes'" v-model="usefulness" class="motion-reveal" label="Полезность культурного контекста" :options="[1,2,3,4,5].map(n => ({value:String(n),label:`${n} из 5`}))" placeholder="Оцените полезность" :disabled="pending || uncertain" required />
         <UiTextarea v-model="feedback" label="Отзыв (необязательно)" :maxlength="5000" :disabled="pending || uncertain" hint="Не указывайте ФИО и персональные сведения учащихся." />
       </section>
       <UiAlert v-if="error" tone="error">{{ error.message }}<p v-if="uncertain">Подтверждение отправки не получено. Перед новой попыткой обратитесь к организатору; не отправляйте анкету повторно.</p></UiAlert>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vMotion } from '~/utils/motion'
 import { teacherText } from '~/utils/teacher-language'
 import type { ExportEntry, ExportJobState } from '~/types/exports'
 import { exportLabels, formatSize, unavailableReason } from '~/utils/export-data'
@@ -8,7 +9,7 @@ defineEmits<{ download: [id: string]; refresh: [] }>()
 </script>
 
 <template>
-  <section class="export-job" :class="`export-job--${job.status}`" aria-label="Состояние файла">
+  <section v-motion="`${job.id}:${job.status}`" class="export-job" :class="`export-job--${job.status}`" aria-label="Состояние файла">
     <div class="export-job-body">
       <div class="export-history-info" aria-live="polite">
         <strong>{{ exportLabels[job.status] }}</strong>

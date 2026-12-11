@@ -165,10 +165,10 @@ async function choose(key: VariantKey) {
       </div>
     </UiAlert>
 
-    <template v-if="screen === 'list'">
+    <div v-if="screen === 'list'" class="motion-stack motion-reveal">
       <UiState v-if="pending === 'history'" kind="loading" title="Загружаем сравнения" />
       <UiState v-else-if="!history.length && !error" kind="empty" title="Сравнений пока нет" :description="canMutate ? 'Начните с выбора готового сценария.' : undefined" />
-      <ul v-else class="comparison-history__list">
+      <ul v-else class="comparison-history__list motion-reveal">
         <li v-for="item in history" :key="item.id" class="fe010-panel research-list-row">
           <div class="research-item-text">
             <h2>{{ comparisonTypes[item.comparison_type] }}</h2>
@@ -178,9 +178,9 @@ async function choose(key: VariantKey) {
           <UiButton variant="secondary" :disabled="!!pending || (uncertain === 'selection' && item.id !== selectionToCheck)" @click="openComparison(item.id)">Открыть сравнение</UiButton>
         </li>
       </ul>
-    </template>
+    </div>
 
-    <template v-else-if="screen === 'create'">
+    <div v-else-if="screen === 'create'" class="motion-stack motion-reveal">
       <UiState v-if="pending === 'request' || pending === 'create'" kind="loading" :title="pending === 'request' ? 'Загружаем условия мероприятия' : 'Создаём сравнение'" />
       <section v-else-if="!request" class="fe010-panel fe010-form">
         <h2>Выберите готовый сценарий</h2>
@@ -213,7 +213,7 @@ async function choose(key: VariantKey) {
           </form>
         </details>
       </section>
-      <section v-else class="fe010-panel fe010-form">
+      <section v-else class="fe010-panel fe010-form motion-reveal">
         <h2>{{ sourceTitle || 'Условия мероприятия' }}</h2>
         <details class="research-disclosure">
           <summary>Посмотреть условия</summary>
@@ -226,9 +226,9 @@ async function choose(key: VariantKey) {
           <UiButton variant="secondary" @click="request = null; sourceTitle = ''; searchScenarios()">Выбрать другой сценарий</UiButton>
         </div>
       </section>
-    </template>
+    </div>
 
-    <template v-else>
+    <div v-else class="motion-stack motion-reveal">
       <UiState v-if="pending === 'comparison' && !comparison" kind="loading" title="Загружаем сравнение" />
       <template v-if="comparison">
         <div class="comparison-actions">
@@ -255,7 +255,7 @@ async function choose(key: VariantKey) {
             </dl>
           </section>
           <ScenarioQualityNotice :review="comparison.quality_review?.B" />
-          <div class="comparison-grid">
+          <div class="comparison-grid motion-reveal">
             <ComparisonVariantCard
               v-for="variant in variantData?.variants ?? comparison.variants"
               :key="`${comparison.id}:${variant.variant_key}`"
@@ -275,6 +275,6 @@ async function choose(key: VariantKey) {
           />
         </template>
       </template>
-    </template>
+    </div>
   </div>
 </template>

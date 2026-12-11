@@ -25,7 +25,7 @@ img { max-width: 100%; }
 .row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .stack { display: grid; gap: 20px; }
 .actions { display: flex; gap: 12px; justify-content: flex-end; flex-wrap: wrap; }
-.ui-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 12px 18px; border: 1px solid transparent; border-radius: var(--radius-button); font-size: 14px; line-height: 1.2; font-weight: 600; transition: background-color .15s, border-color .15s; text-decoration: none; }
+.ui-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 12px 18px; border: 1px solid transparent; border-radius: var(--radius-button); font-size: 14px; line-height: 1.2; font-weight: 600; text-decoration: none; }
 .ui-button:hover { text-decoration: none; }
 .ui-button--primary { color: white; background: var(--color-primary); }
 .ui-button--primary:hover:enabled { background: var(--color-primary-hover); }
@@ -34,7 +34,7 @@ img { max-width: 100%; }
 .ui-button--danger { background: var(--color-danger); color: white; }
 .ui-button:disabled { opacity: .55; }
 .ui-button[aria-busy='true'] { opacity: .8; }
-.spinner { display: inline-block; flex-shrink: 0; width: 18px; height: 18px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .7s linear infinite; }
+.spinner { display: inline-block; flex-shrink: 0; width: 18px; height: 18px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin var(--motion-spinner) linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .ui-field { min-width: 0; }
 .ui-field > label { display: block; margin-bottom: 9px; color: #263f51; font-size: 13px; font-weight: 600; line-height: 17px; }
@@ -236,7 +236,4 @@ th { color: var(--color-muted); background: #f7fafd; font-weight: 600; }
   .brand-heading { font-size: 24px; }
   .brand-description--mobile { margin-top: 11px; }
   .login-options { gap: 4px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }

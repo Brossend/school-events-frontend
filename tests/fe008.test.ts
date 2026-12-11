@@ -39,6 +39,31 @@ describe('FE008 polling/history/context',()=>{
  it('does not convert a polling network error into failed and recovers through GET',async()=>{vi.useFakeTimers();const{c,service,setJob}=setup();await c.open();await c.show(exportIds.pdf);vi.mocked(service.job).mockRejectedValueOnce(new ApiError(0,'NETWORK','Нет сети'));await vi.advanceTimersByTimeAsync(100);expect(c.job.value?.status).toBe('queued');expect(c.error.value).toBeTruthy();setJob(exportJob('ready'));await vi.advanceTimersByTimeAsync(200);expect(c.job.value?.status).toBe('ready');expect(service.create).not.toHaveBeenCalled();c.reset()})
  it('stops at failed and preserves actual error message',async()=>{const{c,setJob}=setup();setJob(exportJob('failed'));await c.open();await c.show(exportIds.pdf);expect(c.job.value?.status).toBe('failed');expect(c.job.value?.error_message).toContain('Тестовая');c.reset()})
  it('pauses while hidden without POST and keeps one loop',async()=>{vi.useFakeTimers();const{c,service}=setup();await c.open();await c.show(exportIds.pdf);c.setVisible(false);await vi.advanceTimersByTimeAsync(300);expect(service.job).toHaveBeenCalledTimes(1);c.setVisible(true);await Promise.resolve();expect(service.job).toHaveBeenCalledTimes(2);expect(service.create).not.toHaveBeenCalled();c.reset()})
+ it('cancels work on close and retains the export view until reopening', async () => {
+  const { c, service } = setup()
+  await c.open()
+  await c.show(exportIds.pdf)
+  let resolve!: (value: ReturnType<typeof exportSnapshot>) => void
+  let signal!: AbortSignal
+  vi.mocked(service.snapshot).mockImplementationOnce(active => {
+   signal = active
+   return new Promise(done => { resolve = done })
+  })
+
+  const closingRequest = c.refresh()
+  c.suspend()
+  expect(signal.aborted).toBe(true)
+  expect(c.job.value?.id).toBe(exportIds.pdf)
+
+  c.reset()
+  await c.open()
+  const reopened = c.snapshot.value
+  resolve(exportSnapshot())
+  await closingRequest
+  expect(c.snapshot.value).toBe(reopened)
+  expect(c.pending.value).toBe('')
+  c.reset()
+ })
  it.each(['school','user','revision'] as const)('clears data and ignores late read after %s changes',async field=>{const{c,service,ctx}=setup();let resolve!:(v:ReturnType<typeof exportSnapshot>)=>void;let signal!:AbortSignal;vi.mocked(service.snapshot).mockImplementation(s=>{signal=s;return new Promise(r=>{resolve=r})});const p=c.open();ctx[field]='other';c.reset();resolve(exportSnapshot());await p;expect(signal.aborted).toBe(true);expect(c.snapshot.value).toBeNull();expect(c.history.value).toEqual([])})
  it('rejects a foreign revision in history and unknown server states',()=>{expect(()=>parseExportHistory({data:[exportEntry()]},'foreign')).toThrow();expect(()=>parseExportJob({data:{...exportJob(),status:'completed'}})).toThrow();expect(()=>parseExportHistory({data:[{...exportEntry(),is_downloadable:undefined}]},ids.revision)).toThrow()})
  it('blocks a formerly ready artifact after revocation flag changes',async()=>{const{c,service,snapshot}=setup();await c.open();snapshot.history[0]!.is_downloadable=false;await c.download(exportIds.pdf);expect(service.download).not.toHaveBeenCalled();expect(c.history.value[0]?.is_downloadable).toBe(false);c.reset()})

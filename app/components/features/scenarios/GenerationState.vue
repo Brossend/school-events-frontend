@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vMotion } from '~/utils/motion'
 import { teacherText } from '~/utils/teacher-language'
 import type { GenerationRun } from '~/types/generation'
 import { runLabels, moderationLabel, failureMessage } from '~/utils/generation'
@@ -6,7 +7,7 @@ defineProps<{ run: GenerationRun; pending?: boolean; readError?: string; pauseRe
 defineEmits<{ refresh: [] }>()
 </script>
 <template>
-  <section class="generation-state" :class="`generation-state--${run.status}`" aria-labelledby="run-heading">
+  <section v-motion="run.status" class="generation-state" :class="`generation-state--${run.status}`" aria-labelledby="run-heading">
     <div v-if="run.status === 'queued' || run.status === 'running'" class="generation-active ui-state ui-state--loading">
       <span class="spinner" aria-hidden="true" />
       <h2 id="run-heading" aria-live="polite">{{ runLabels[run.status] }}</h2>

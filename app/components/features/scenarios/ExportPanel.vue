@@ -24,7 +24,17 @@ async function showHistoryJob(id: string) {
   }
 }
 function visibility(){ctrl.setVisible(!document.hidden&&open.value)}
-watch(open,value=>{if(value){visibility();void ctrl.open()}else{ctrl.reset();saver.clear()}})
+watch(open, value => {
+  if (value) {
+    ctrl.reset()
+    visibility()
+    void ctrl.open()
+  } else {
+    // Cancel work immediately and keep the last rendered state for the exit.
+    ctrl.suspend()
+    saver.clear()
+  }
+})
 watch(()=>[auth.user?.id,auth.tenant?.school_id,props.revisionId,props.version],()=>{open.value=false;ctrl.reset();saver.clear()},{flush:'sync'})
 onMounted(()=>{document.addEventListener('visibilitychange',visibility);if(props.autoOpen)open.value=true})
 watch(()=>props.autoOpen,value=>{if(value)open.value=true})
@@ -50,10 +60,10 @@ onBeforeUnmount(()=>{document.removeEventListener('visibilitychange',visibility)
               {{ accepted ? 'Показать статус' : receipt?.phase === 'uncertain' ? 'Проверить готовность' : 'Сформировать файл' }}
             </UiButton>
           </div>
-          <div v-if="job" ref="jobPanel" tabindex="-1">
+          <div v-if="job" ref="jobPanel" class="motion-reveal" tabindex="-1">
             <ExportJobState :job="job" :entry="activeEntry" :busy="!!pending || disabled" :pause="pause" @download="ctrl.download" @refresh="ctrl.resume" />
           </div>
-          <p v-if="downloaded" class="export-downloaded" role="status">Скачивание началось.</p>
+          <p v-if="downloaded" class="export-downloaded motion-reveal" role="status">Скачивание началось.</p>
           <button v-if="newAllowed && !createBlocked" type="button" class="text-button export-repeat" :disabled="!!pending" @click="ctrl.create(true)">Сформировать заново</button>
           <ExportHistory :entries="previousFiles" :busy="!!pending || disabled" @refresh="ctrl.refresh" @show="showHistoryJob" @download="ctrl.download" />
         </template>

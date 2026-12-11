@@ -1,11 +1,12 @@
 <script setup lang="ts">
+import { vMotion } from '~/utils/motion'
 import { teacherField, teacherText } from '~/utils/teacher-language'
 import type { Verification } from '~/types/editor'
 import { moderationLabel } from '~/utils/generation'
 defineProps<{ verification: Verification | null; pause?: string }>()
 </script>
 <template>
-  <section class="editor-moderation" aria-label="Результат автоматической проверки">
+  <section v-motion="verification?.status" class="editor-moderation" aria-label="Результат автоматической проверки">
     <p aria-live="polite">{{ verification ? moderationLabel(verification.status) : 'Проверка не загружена' }}</p>
     <div v-if="verification" class="editor-actions">
       <UiBadge :tone="verification.p0 ? 'warning' : 'neutral'">Критические: {{ verification.p0 }}</UiBadge>

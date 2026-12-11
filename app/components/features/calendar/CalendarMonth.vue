@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vMotion } from '~/utils/motion'
 import { computed } from 'vue'
 import { formatDate, monthDays, calendarEventDates, type CalendarDates } from '~/utils/calendar'
 
@@ -20,7 +21,7 @@ const byDay = computed(() => {
 <template>
   <section class="month-grid" aria-label="События в календаре">
     <div class="month-weekdays"><span v-for="day in ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']" :key="day">{{ day }}</span></div>
-    <div class="month-cells">
+    <div v-motion="month" class="month-cells">
       <div v-for="day in days" :key="day.iso" class="month-cell" :data-date="day.iso" :class="{ 'other-month': !day.inMonth, weekend: day.weekend }">
         <span>{{ day.day }}</span>
         <div v-if="byDay[day.iso]?.length" class="calendar-day-events">

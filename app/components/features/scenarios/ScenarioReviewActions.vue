@@ -76,7 +76,7 @@ onBeforeUnmount(() => {
         <UiButton v-if="checks?.status === 'running' || pause" variant="secondary" :disabled="!!busy" @click="editor.refreshChecks">Обновить результат</UiButton>
         <UiButton v-if="verified && mode === 'verify'" variant="secondary" @click="mode = 'confirm'">К подтверждению</UiButton>
       </div>
-      <TeacherSignoffForm v-if="verified && mode === 'confirm'" v-model="checklist" :block="block" :warnings="!!checks && (checks.p1 > 0 || checks.status === 'passed_with_warnings')" :busy="!!busy" @confirm="editor.signoff" />
+      <TeacherSignoffForm v-if="verified && mode === 'confirm'" v-model="checklist" class="motion-reveal" :block="block" :warnings="!!checks && (checks.p1 > 0 || checks.status === 'passed_with_warnings')" :busy="!!busy" @confirm="editor.signoff" />
     </template>
   </UiModal>
 </template>

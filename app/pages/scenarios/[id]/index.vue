@@ -26,7 +26,7 @@ watch(() => [route.params.id, auth.user?.id, auth.tenant?.school_id], () => { so
       <NuxtLink to="/events">← Мои сценарии</NuxtLink>
       <UiState kind="error" title="Сценарий недоступен" :description="teacherText(error.message)"><UiButton @click="refresh">Загрузить ещё раз</UiButton></UiState>
     </UiCard>
-    <ScenarioResult v-else-if="data && shown" :scenario="shown" :school-name="auth.tenant?.school_name" :show-diagnostics="auth.systemRole === 'system_admin'" @inspect="inspect">
+    <ScenarioResult v-else-if="data && shown" class="motion-reveal" :scenario="shown" :school-name="auth.tenant?.school_name" :show-diagnostics="auth.systemRole === 'system_admin'" @inspect="inspect">
       <template #navigation><NuxtLink to="/events" class="scenario-back">← Мои сценарии</NuxtLink></template>
       <template #actions>
         <div class="scenario-main-actions">

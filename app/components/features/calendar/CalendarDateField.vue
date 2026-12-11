@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vMotion } from '~/utils/motion'
 import { formatDate, monthDays, monthLabel, shiftMonth, today } from '~/utils/calendar'
 
 const props = defineProps<{ label: string; min?: string }>()
@@ -29,12 +30,12 @@ function selectDay(day: string) {
     </button>
     <Teleport to="body">
       <UiModal v-model="open" :title="label" class="calendar-date-picker">
-        <div v-if="open" class="month-navigation">
+        <div v-if="month" class="month-navigation">
           <button type="button" class="icon-button" aria-label="Предыдущий месяц" @click="month = shiftMonth(month, -1)"><img src="/icons/chevron-left.svg" width="18" height="18" alt=""></button>
           <strong aria-live="polite">{{ monthLabel(month) }}</strong>
           <button type="button" class="icon-button" aria-label="Следующий месяц" @click="month = shiftMonth(month, 1)"><img src="/icons/chevron-right.svg" width="18" height="18" alt=""></button>
         </div>
-        <div v-if="open">
+        <div v-if="month" v-motion="month">
           <div class="month-weekdays" aria-hidden="true"><span v-for="day in ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']" :key="day">{{ day }}</span></div>
           <div class="calendar-date-days">
             <button

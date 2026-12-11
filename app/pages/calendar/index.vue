@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vStableLoading } from '~/utils/motion'
 import { academicYear, calendarQuery, calendarEventDates, calendarDateLabel, monthBounds, monthLabel, shiftMonth, eventCount, type CalendarState } from '~/utils/calendar'
 definePageMeta({ access: { catalog: true } })
 useHead({ title: 'Календарь событий · Школьные события' })
@@ -41,14 +42,14 @@ function reset() { void update({ q: '', type: '', region_code: '', page: 1, ...m
       <div class="filter-summary"><span>{{ data ? eventCount(data.meta.total) : pending ? 'Загружаем каталог' : 'Нет данных' }}</span><button type="button" class="text-button" @click="reset">Сбросить фильтры</button></div>
     </form>
     <UiAlert v-if="validation" tone="error">{{ validation }}</UiAlert>
-    <div v-if="filters.view === 'month'" class="calendar-composition">
+    <div v-if="filters.view === 'month'" class="calendar-composition motion-reveal">
       <CalendarMonth :month="filters.month" :events="validation || pending || error ? [] : data?.data" :selected-id="selected?.id" @select="selectedId = $event" />
       <CalendarPreview :event="validation || pending || error ? null : selected" :date-label="selected ? calendarDateLabel(selected, filters.from, filters.to) : undefined" />
     </div>
-    <section aria-labelledby="results-heading" class="calendar-results"><div class="section-heading"><h2 id="results-heading">События выбранного периода</h2><span v-if="data" class="muted">{{ filters.from }} — {{ filters.to }}</span></div>
+    <section v-stable-loading="pending" aria-labelledby="results-heading" class="calendar-results"><div class="section-heading"><h2 id="results-heading">События выбранного периода</h2><span v-if="data" class="muted">{{ filters.from }} — {{ filters.to }}</span></div>
       <UiCard v-if="pending"><UiState kind="loading" title="Загружаем события" /></UiCard>
       <UiCard v-else-if="error"><UiState kind="error" title="Не удалось загрузить календарь" :description="error.message"><UiButton @click="refresh">Повторить</UiButton></UiState></UiCard>
-      <template v-else-if="data && !validation"><div v-if="data.data.length" class="calendar-event-list"><EventCard v-for="event in data.data" :key="event.id" :event="event" :date="calendarEventDates(event, filters.from, filters.to)[0]" :date-label="calendarDateLabel(event, filters.from, filters.to)" :selectable="filters.view === 'month'" :selected="selected?.id === event.id" @select="selectedId = $event" /></div><UiCard v-else class="calendar-empty"><UiState kind="empty" :title="filters.type === 'regional' ? 'Региональные события не найдены' : 'События не найдены'" /></UiCard><UiPagination :meta="data.meta" :disabled="pending" @change="update({ page: $event }, false)" /></template>
+      <template v-else-if="data && !validation"><div v-if="data.data.length" class="calendar-event-list motion-reveal"><EventCard v-for="event in data.data" :key="event.id" :event="event" :date="calendarEventDates(event, filters.from, filters.to)[0]" :date-label="calendarDateLabel(event, filters.from, filters.to)" :selectable="filters.view === 'month'" :selected="selected?.id === event.id" @select="selectedId = $event" /></div><UiCard v-else class="calendar-empty"><UiState kind="empty" :title="filters.type === 'regional' ? 'Региональные события не найдены' : 'События не найдены'" /></UiCard><UiPagination :meta="data.meta" :disabled="pending" @change="update({ page: $event }, false)" /></template>
     </section>
   </div>
 </template>

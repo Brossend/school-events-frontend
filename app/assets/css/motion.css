@@ -1,0 +1,179 @@
+@keyframes motion-reveal {
+  from { opacity: .65; }
+  to { opacity: 1; }
+}
+
+.motion-page-enter-active,
+.motion-reveal,
+.motion-update {
+  animation: motion-reveal var(--motion-content) var(--motion-ease);
+}
+
+/* A panel belongs to its page transition, and a dialog has its own transition. */
+.motion-page-enter-active :is(.motion-reveal, .motion-update),
+.ui-modal:not([open]) :is(.motion-reveal, .motion-update) {
+  animation: none;
+}
+
+.motion-stack {
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
+  min-width: 0;
+}
+
+.registry-results {
+  display: grid;
+  align-content: start;
+  gap: inherit;
+}
+
+.calendar-results { align-content: start; }
+
+:is(.ui-button, .text-button, .app-nav__link, .research-nav a, .icon-button,
+    .calendar-date-trigger, button[aria-pressed], .constructor-steps button,
+    .constructor-choice label, .constructor-grades label, .export-format,
+    .comparison-card, .ui-field input, .ui-field select, .ui-field textarea,
+    .registry-menu summary) {
+  transition: background-color var(--motion-control) var(--motion-ease),
+    border-color var(--motion-control) var(--motion-ease),
+    color var(--motion-control) var(--motion-ease);
+}
+
+.fe011-tabs button { font-weight: 600; }
+
+/* Keep the exit visible without blocking input after the native dialog closes. */
+.ui-modal {
+  opacity: 0;
+  translate: 0 var(--motion-dialog-offset);
+  transition: opacity var(--motion-content) var(--motion-exit),
+    translate var(--motion-content) var(--motion-exit),
+    display var(--motion-content) allow-discrete,
+    overlay var(--motion-content) allow-discrete;
+}
+
+.ui-modal[open] {
+  opacity: 1;
+  translate: 0 0;
+  transition-duration: var(--motion-dialog);
+  transition-timing-function: var(--motion-ease);
+}
+
+.ui-modal::backdrop {
+  opacity: 0;
+  transition: opacity var(--motion-content) var(--motion-exit),
+    display var(--motion-content) allow-discrete,
+    overlay var(--motion-content) allow-discrete;
+}
+
+.ui-modal[open]::backdrop {
+  opacity: 1;
+  transition-duration: var(--motion-dialog);
+  transition-timing-function: var(--motion-ease);
+}
+
+.ui-modal:not([open]),
+.ui-modal:not([open])::backdrop {
+  pointer-events: none;
+}
+
+.ui-modal:not([open]) { block-size: var(--motion-dialog-exit-size, auto); }
+
+@starting-style {
+  .ui-modal[open] { opacity: 0; translate: 0 var(--motion-dialog-offset); }
+  .ui-modal[open]::backdrop { opacity: 0; }
+}
+
+/* Keep the native summary toggle and keyboard behavior. Menus are out of flow. */
+details:not(.registry-menu) > summary {
+  list-style: none;
+}
+
+details:not(.registry-menu) > summary::-webkit-details-marker { display: none; }
+
+details:not(.registry-menu) > summary::before {
+  content: '';
+  display: inline-block;
+  width: .43em;
+  height: .43em;
+  margin-inline: .12em .65em;
+  border: solid currentColor;
+  border-width: 0 .11em .11em 0;
+  vertical-align: .17em;
+  rotate: -45deg;
+  transition: rotate var(--motion-content) var(--motion-ease);
+}
+
+details[open]:not(.registry-menu) > summary::before { rotate: 45deg; }
+
+@supports (interpolate-size: allow-keywords) and selector(details::details-content) {
+  details:not(.registry-menu, .scenario-more)::details-content {
+    interpolate-size: allow-keywords;
+    block-size: 0;
+    overflow: clip;
+    transition: block-size var(--motion-content) var(--motion-ease),
+      content-visibility var(--motion-content) allow-discrete;
+  }
+
+  details[open]:not(.registry-menu, .scenario-more)::details-content { block-size: auto; }
+  details:is(.registry-menu, .scenario-more)::details-content {
+    opacity: 0;
+    transition: opacity var(--motion-content) var(--motion-ease),
+      content-visibility var(--motion-content) allow-discrete;
+  }
+
+  details[open]:is(.registry-menu, .scenario-more)::details-content { opacity: 1; }
+  details:not([open])::details-content { pointer-events: none; }
+}
+
+/* The spinner and indeterminate bar communicate different loading states. */
+.ui-state--loading > .spinner {
+  animation: spin var(--motion-spinner) linear infinite,
+    motion-wait var(--motion-control) var(--motion-ease) var(--motion-control) both;
+}
+
+@keyframes motion-wait {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.generation-progress span,
+.export-indeterminate > span {
+  width: 30%;
+  animation: motion-indeterminate var(--motion-indeterminate) ease-in-out infinite;
+}
+
+@keyframes motion-indeterminate {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(334%); }
+}
+
+@media (forced-colors: active) {
+  :is(button[aria-pressed='true'], .app-nav__link[aria-current], .research-nav a[aria-current]) {
+    box-shadow: none;
+    text-decoration: underline;
+    text-underline-offset: .2em;
+  }
+
+  .ui-field :is(input, select, textarea):focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-control: 0ms;
+    --motion-content: 0ms;
+    --motion-dialog: 0ms;
+    --motion-dialog-offset: 0px;
+  }
+
+  .motion-page-enter-active,
+  .motion-reveal,
+  .motion-update,
+  .spinner,
+  .ui-state--loading > .spinner,
+  .generation-progress span,
+  .export-indeterminate > span { animation: none; }
+}

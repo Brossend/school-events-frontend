@@ -9,13 +9,14 @@ export default defineNuxtConfig({
   },
   devtools: { enabled: false },
   modules: ['@pinia/nuxt', '@nuxt/eslint'],
-  css: ['@fontsource-variable/inter', '~/assets/css/main.css', '~/assets/css/fe002.css', '~/assets/css/fe003.css', '~/assets/css/fe004.css', '~/assets/css/fe005.css', '~/assets/css/fe006.css', '~/assets/css/fe007.css', '~/assets/css/fe008.css', '~/assets/css/fe009.css', '~/assets/css/fe010.css', '~/assets/css/fe011.css', '~/assets/css/ux001.css'],
+  css: ['@fontsource-variable/inter', '~/assets/css/main.css', '~/assets/css/fe002.css', '~/assets/css/fe003.css', '~/assets/css/fe004.css', '~/assets/css/fe005.css', '~/assets/css/fe006.css', '~/assets/css/fe007.css', '~/assets/css/fe008.css', '~/assets/css/fe009.css', '~/assets/css/fe010.css', '~/assets/css/fe011.css', '~/assets/css/ux001.css', '~/assets/css/motion.css'],
   components: [{ path: '~/components', pathPrefix: false }],
   runtimeConfig: {
     public: { apiOrigin: 'http://localhost:8000' },
   },
   typescript: { strict: true },
   app: {
+    pageTransition: { name: 'motion-page', type: 'animation' },
     head: {
       htmlAttrs: { lang: 'ru' },
       title: 'Школьные события · Сбер × УрФУ',
