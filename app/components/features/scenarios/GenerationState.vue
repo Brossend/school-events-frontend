@@ -24,7 +24,8 @@ defineEmits<{ refresh: [] }>()
 
     <template v-if="run.status === 'completed'">
       <p>Сценарий готов к оценке педагогом. Проверьте материал и источники перед проведением.</p>
-      <p v-if="run.moderation_status">{{ moderationLabel(run.moderation_status) }}</p>
+      <p v-if="run.provider_name === 'litellm'">Результаты проверки ИИ доступны в сценарии.</p>
+      <p v-else-if="run.moderation_status">{{ moderationLabel(run.moderation_status) }}</p>
       <UiAlert v-if="!run.scenario_id" tone="warning">Сценарий подготовлен, но его не удалось открыть. Обновите состояние.</UiAlert>
     </template>
     <template v-else-if="run.status === 'failed' || run.status === 'timed_out'">

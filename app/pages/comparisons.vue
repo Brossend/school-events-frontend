@@ -255,7 +255,7 @@ function choose(key: VariantKey) {
           <section v-if="differences.length" class="comparison-differences ui-card">
             <h2>Чем отличаются варианты</h2>
             <UiAlert v-if="comparison.comparison_type === 'cultural_context' && !comparison.is_cultural_available" tone="warning">
-              Описание варианта B сохранено для просмотра. Выбор недоступен, пока источники не подтверждены.
+              Описание варианта B сохранено для просмотра. Проверьте замечания к материалу и его источникам перед выбором.
             </UiAlert>
             <dl>
               <template v-for="[key, value] in differences" :key="key">
@@ -267,7 +267,6 @@ function choose(key: VariantKey) {
               </template>
             </dl>
           </section>
-          <ScenarioQualityNotice :review="comparison.quality_review?.B" />
           <div v-if="variantOptions.length > 1" class="view-switch comparison-variant-switch" role="group" aria-label="Какой вариант показать">
             <button v-for="variant in variantOptions" :key="variant.variant_key" type="button" :aria-pressed="activeVariant === variant.variant_key" @click="activeVariant = variant.variant_key">Вариант {{ variant.variant_key }}</button>
           </div>
@@ -275,7 +274,7 @@ function choose(key: VariantKey) {
             <ComparisonVariantCard
               v-for="variant in variantOptions"
               :key="`${comparison.id}:${variant.variant_key}`"
-              :data-variant="variant.variant_key" :variant="variant" :type="comparison.comparison_type"
+              :data-variant="variant.variant_key" :variant="variant" :type="comparison.comparison_type" :review="comparison.quality_review?.[variant.variant_key]"
               :selected="(comparison.selected_variant ?? (choosing ? selected : null)) === variant.variant_key"
               :selectable="canMutate && !comparison.selected_variant && !uncertain && (variant.variant_key === 'A' || comparison.is_cultural_available)"
               :pending="!!pending"

@@ -1,9 +1,10 @@
 <script setup lang="ts">
+import type { QualityReview } from '~/types/generation'
 import type { ComparisonType, ComparisonVariant } from '~/types/comparisons'
 import { comparisonObjects, comparisonText, variantTitle } from '~/utils/comparisons'
 import { safeSourceUrl } from '~/utils/provenance'
 
-const props = defineProps<{ variant: ComparisonVariant; type: ComparisonType; selected: boolean; selectable: boolean; pending?: boolean }>()
+const props = defineProps<{ review?: QualityReview | null; variant: ComparisonVariant; type: ComparisonType; selected: boolean; selectable: boolean; pending?: boolean }>()
 defineEmits<{ choose: [] }>()
 const expanded = ref(false)
 const payload = computed(() => props.variant.scenario_payload)
@@ -15,6 +16,7 @@ const unavailable = computed(() => !props.variant.is_cultural_available || !prop
 <template>
   <article :class="['comparison-card', { 'comparison-card--b': variant.variant_key === 'B', 'comparison-card--selected': selected }]">
     <div class="row"><h2>{{ variantTitle(type, variant.variant_key) }}</h2><UiBadge>{{ selected ? `Выбран ${variant.variant_key}` : `Вариант ${variant.variant_key}` }}</UiBadge></div>
+    <ScenarioQualityNotice v-if="review" :review="review" />
     <UiAlert v-if="unavailable" tone="warning">{{ comparisonText(payload.message) || 'Сохранённый вариант недоступен.' }}</UiAlert>
     <template v-else>
       <section class="comparison-section"><h3>Концепция и цель</h3><p>{{ comparisonText(payload.concept) || 'Концепция не предоставлена' }}</p><p>{{ comparisonText(payload.pedagogical_goal) }}</p></section>

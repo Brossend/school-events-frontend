@@ -7,4 +7,9 @@ export interface ScenarioResult { quality_review?: QualityReview | null; id: str
 export interface GenerationReceipt { key: string; createdAt: number; runId?: string; scenarioId?: string; phase: 'sending' | 'uncertain' | 'accepted' | 'rejected' }
 
 export interface QualityFinding { path: string; text: string; message: string; severity: string }
-export interface QualityReview { status: 'blocked' | 'requires_review'; technical_checks: string; findings: QualityFinding[] }
+export interface AiReview {
+  status: 'passed' | 'needs_revision' | 'edited' | 'unavailable'
+  checks: Record<string, 'ok' | 'fix'>
+  corrected: number
+}
+export interface QualityReview { ai_review?: AiReview; status: 'blocked' | 'requires_review'; technical_checks: string; findings: QualityFinding[] }

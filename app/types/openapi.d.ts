@@ -2126,6 +2126,15 @@ export interface components {
             technical_checks: "passed" | "failed";
             /** @constant */
             expert_assessment?: "not_performed";
+            ai_review?: {
+                /** @enum {string} */
+                status: "passed" | "needs_revision" | "unavailable" | "edited";
+                corrected: number;
+                cycles: number;
+                checks: {
+                    [key: string]: "ok" | "fix";
+                } | unknown[];
+            };
             /** @constant */
             teacher_signoff_required?: true;
             payload_sha256?: string;

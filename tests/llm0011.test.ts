@@ -44,3 +44,25 @@ describe('LLM001.1 quality is distinct from technical moderation',()=>{
   expect(wrapper.text()).toContain('подтверждает только указанный факт')
  })
 })
+describe('independent AI review', () => {
+  const checks = { facts: 'ok', culture: 'ok', stereotypes: 'ok', traditions: 'ok', age: 'ok', pedagogy: 'ok', resources: 'ok', topic: 'ok' }
+  function display(status: string, values: object = checks) {
+    const review = parseQualityReview({ ...report, findings: [], ai_review: { status, checks: values, corrected: 2 } })
+    return mount(ScenarioQualityNotice, { props: { review }, global }).text()
+  }
+  it('shows only confirmed checks and keeps teacher approval separate', () => {
+    const text = display('passed')
+    expect(text).toContain('Результаты проверки ИИ')
+    expect(text).toContain('Сумма таймингов')
+    expect(text).toContain('проверено повторно — 2')
+    expect(text).toContain('Требуется подтверждение педагога')
+  })
+  it('never counts unresolved suggestions or carries results onto teacher edits', () => {
+    const text = display('needs_revision', { ...checks, facts: 'fix' })
+    expect(text).toContain('Факты и даты — нужна правка')
+    expect(text).not.toContain('исправлено')
+    expect(display('edited')).toContain('эту версию не проверял')
+    expect(display('passed', {})).toContain('не завершил проверку')
+    expect(display('unavailable')).not.toContain('✓')
+  })
+})
