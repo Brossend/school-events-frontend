@@ -29,7 +29,6 @@ async function submit() {
 
 <template>
   <section class="auth-card login-card" aria-labelledby="login-title">
-    <p class="login-kicker desktop-only">ВХОД ДЛЯ ПЕДАГОГА</p>
     <h1 id="login-title"><span class="desktop-only">С возвращением</span><span class="compact-only">Вход в систему</span></h1>
     <p class="auth-description"><span class="desktop-only">Войдите, чтобы открыть свои мероприятия и продолжить работу.</span><span class="compact-only">Ваши мероприятия и сценарии будут доступны после входа.</span></p>
     <form method="post" :aria-busy="auth.busy" @submit.prevent="submit">
@@ -44,11 +43,11 @@ async function submit() {
         <NuxtLink to="/forgot-password" class="text-button">Забыли пароль?</NuxtLink>
       </div>
       <div class="login-feedback" aria-live="polite">
-        <p id="session-note" class="session-note">{{ error || message ? '' : 'На общем компьютере не сохраняйте вход.' }}</p>
         <UiAlert v-if="error || message" tone="error">{{ error?.message || message }}</UiAlert>
       </div>
       <UiButton class="auth-submit" type="submit" :loading="auth.busy">Войти</UiButton>
     </form>
     <p class="auth-registration"><NuxtLink to="/register">Есть приглашение? Зарегистрироваться</NuxtLink></p>
+    <p id="session-note" class="session-note">На общем компьютере не сохраняйте вход.</p>
   </section>
 </template>

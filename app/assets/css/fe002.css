@@ -134,7 +134,7 @@
 @media (min-width: 1024px) {
   .dashboard-hero__copy { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
   .dashboard-hero .hero-action { justify-self: end; }
-  .dashboard-overview { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+  .dashboard-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 599px) {
   .app-content:has(.dashboard-flow), .app-content:has(.calendar-flow) { padding: 24px 16px 40px; }

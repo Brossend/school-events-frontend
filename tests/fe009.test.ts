@@ -78,6 +78,18 @@ describe('FE009 safe mutations',()=>{
  it('blocks storage failure before sending and still allows list reads',async()=>{const{ctx,service}=setup();const c=createRegistryController(service,()=>ctx,{getItem:()=>null,setItem:()=>{throw new Error('blocked')},removeItem:()=>{}});await c.refresh();await c.prepare(registryEntry(),'archive');await c.confirm();expect(service.mutate).not.toHaveBeenCalled();expect(c.page.value).not.toBeNull();c.reset()})
 })
 describe('FE009 UI',()=>{
+ it('closes the scenario menu only on an outside click', async () => {
+   const w = mount(RegistryCard, { props: { entry: registryEntry() }, global, attachTo: document.body })
+   const menu = w.get('details')
+   const element = menu.element as HTMLDetailsElement
+   element.open = true
+   await menu.trigger('toggle')
+   await w.get('nav').trigger('click')
+   expect(element.open).toBe(true)
+   await w.get('h2').trigger('click')
+   expect(element.open).toBe(false)
+   w.unmount()
+ })
  it('links to view, editor, and existing export dialog',()=>{const w=mount(RegistryCard,{props:{entry:registryEntry(),mutations:true},global});const links=w.findAll('a').map(a=>a.attributes('href'));expect(links).toContain(`/scenarios/${registryIds.one}`);expect(links).toContain(`/scenarios/${registryIds.one}/edit`);expect(links).toContain(`/scenarios/${registryIds.one}?export=1`);w.unmount()})
  it('shows archive restore, never a deleted-item restoration',()=>{const item=registryEntry();item.is_archived=true;item.status='archived';const w=mount(RegistryCard,{props:{entry:item,mutations:true},global});expect(w.text()).toContain('Восстановить');expect(w.text()).not.toContain('Восстановить удалённый');w.unmount()})
  it('renders empty, loading and error lists',()=>{for(const state of['empty','loading','error']){const p=registryPage();p.data=[];const w=mount(RegistryWorkspace,{props:{query:registryDefaults(),page:state==='loading'?null:p,dialog:null,loading:state==='loading',error:state==='error'?new Error('Недоступно'):null},global});expect(w.text()).toContain(state==='empty'?'Сценариев пока нет':state==='loading'?'Загружаем сценарии':'Список недоступен');w.unmount()}})

@@ -47,6 +47,7 @@ img { max-width: 100%; }
 .ui-field__control:has(.ui-field__action) input { padding-right: 94px; }
 .ui-field__action { position: absolute; right: 14px; top: 0; height: 50px; display: flex; align-items: center; }
 .ui-field__help { margin-top: 6px; font-size: 12px; }
+body select, body select option { font-weight: 600; }
 @supports (appearance: base-select) {
   select, select::picker(select) { appearance: base-select; }
   select { align-items: center; gap: 8px; }
@@ -63,6 +64,7 @@ img { max-width: 100%; }
     box-shadow: 0 8px 24px #182b3626;
   }
   select option { padding: 8px 10px; border-radius: 6px; white-space: normal; }
+  select option + option { margin-top: 6px; }
   select option:checked { background: var(--color-primary-soft); color: #086f4d; }
   select option:hover, select option:focus-visible { background: #eaf3fc; }
 }
@@ -103,10 +105,18 @@ th { color: var(--color-muted); background: #f7fafd; font-weight: 600; }
 .brand-footer { position: absolute; bottom: 49px; left: 56px; right: 40px; color: #e5f6fd; font-size: 13px; }
 .brand-heading--tablet, .brand-heading--mobile, .brand-description--tablet, .brand-description--mobile, .compact-only { display: none; }
 .auth-main { min-width: 0; padding: 56px 76px 56px 72px; }
-.auth-eyebrow { color: #4c6b7d; font-size: 12px; font-weight: 600; line-height: 16px; margin-bottom: 54px; }
+
 .auth-card { background: white; border: 1px solid var(--color-auth-border); border-radius: var(--radius-auth); width: 100%; max-width: 550px; padding: 27px 33px 32px; }
 .login-card { min-height: 642px; padding-bottom: 26px; }
-.login-kicker { color: var(--color-primary); font-size: 11px; font-weight: 700; line-height: 12px; margin-bottom: 16px; }
+.brand-project { margin-top: 20px; color: #ebf8fc; }
+@media (min-width: 1200px) {
+  .auth-layout { min-height: 100dvh; }
+  .auth-main { display: grid; place-items: center; padding: 40px clamp(32px, 5vw, 76px); }
+  .login-card { min-height: 0; }
+  .login-card .login-fields { margin-top: 24px; }
+  .login-card .login-feedback { min-height: 0; padding: 0; margin: 18px 0; }
+}
+.login-card .session-note { text-align: center; margin-top: 14px; }
 .auth-card h1 { font-size: 27px; line-height: 1.2; color: var(--color-heading); }
 .auth-description { font-size: 14px; line-height: 1.5; color: var(--color-form-muted); margin-top: 11px; }
 .login-fields { display: grid; gap: 16px; margin-top: 53.6px; }
@@ -186,7 +196,6 @@ th { color: var(--color-muted); background: #f7fafd; font-weight: 600; }
   .brand-heading { margin-top: 45px; font-size: 33px; line-height: 1.14; }
   .brand-description--tablet { margin-top: 20px; font-size: 15px; line-height: 1.32; }
   .auth-main { position: relative; margin-top: -56px; padding: 0 24px 60px; }
-  .auth-eyebrow { display: none; }
   .auth-card { margin: 0 auto; max-width: 504px; padding-top: 22px; }
   .login-card { min-height: 638px; }
   .auth-card h1 { font-size: 24px; }

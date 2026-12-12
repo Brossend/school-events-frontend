@@ -3,7 +3,7 @@ import { vStableLoading } from '~/utils/motion'
 import { academicYear, calendarQuery, calendarEventDates, calendarDateLabel, formatDate, monthBounds, monthLabel, shiftMonth, eventCount, type CalendarState } from '~/utils/calendar'
 definePageMeta({ access: { catalog: true } })
 useHead({ title: 'Календарь событий · Школьные события' })
-const api = useApi(), auth = useAuthStore()
+const api = useApi()
 const { filters, update } = useCalendarFilters()
 const search = ref(filters.value.q)
 const advancedOpen = ref(false)
@@ -47,7 +47,6 @@ function reset() { search.value = ''; void update({ q: '', type: '', region_code
   <div class="calendar-flow">
     <header class="calendar-heading">
       <div><p class="muted">{{ academicYear() }}</p><h1>Календарь событий</h1></div>
-      <NuxtLink v-if="auth.tenant" class="ui-button ui-button--secondary" to="/constructor">Своё событие</NuxtLink>
     </header>
     <div class="calendar-toolbar"><div class="month-navigation"><button class="icon-button" aria-label="Предыдущий месяц" @click="changeMonth(-1)"><img src="/icons/chevron-left.svg" width="18" height="18" alt=""></button><h2>{{ monthLabel(filters.month) }}</h2><button class="icon-button" aria-label="Следующий месяц" @click="changeMonth(1)"><img src="/icons/chevron-right.svg" width="18" height="18" alt=""></button></div><div class="view-switch" role="group" aria-label="Представление календаря"><button :aria-pressed="filters.view === 'month'" @click="update({ view: 'month' }, false)">Месяц</button><button :aria-pressed="filters.view === 'list'" @click="update({ view: 'list' }, false)">Список</button></div></div>
     <div class="calendar-filter-form">

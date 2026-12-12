@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { vMotion } from '~/utils/motion'
 import { teacherText } from '~/utils/teacher-language'
 import type { GenerationRun } from '~/types/generation'
 import { runLabels, moderationLabel, failureMessage } from '~/utils/generation'
@@ -7,27 +6,22 @@ defineProps<{ run: GenerationRun; pending?: boolean; readError?: string; pauseRe
 defineEmits<{ refresh: [] }>()
 </script>
 <template>
-  <section v-motion="run.status" class="generation-state" :class="`generation-state--${run.status}`" aria-labelledby="run-heading">
+  <section class="generation-state" :class="`generation-state--${run.status}`" aria-labelledby="run-heading">
     <div v-if="run.status === 'queued' || run.status === 'running'" class="generation-active ui-state ui-state--loading">
       <span class="spinner" aria-hidden="true" />
-      <h2 id="run-heading" aria-live="polite">{{ runLabels[run.status] }}</h2>
+      <h2 id="run-heading" aria-live="polite">Готовим сценарий</h2>
     </div>
     <div v-else class="generation-indicator">
       <div class="generation-result-mark" aria-hidden="true">{{ run.status === 'completed' ? '✓' : '!' }}</div>
       <h2 id="run-heading" aria-live="polite">{{ runLabels[run.status] }}</h2>
     </div>
 
-    <UiAlert v-if="run.provider_name === 'mock'" tone="warning">Сценарий создаётся в тестовом режиме. Это пример структуры; дополните материалы перед использованием.</UiAlert>
     <UiAlert v-if="readError" tone="warning">
       <strong>Не удалось обновить состояние</strong>
       <p>{{ teacherText(readError) }}</p>
-      <p>Подготовка может продолжаться. Нажмите «Обновить состояние».</p>
     </UiAlert>
-    <UiAlert v-if="pauseReason && pauseReason !== 'access'">
-      {{ pauseReason === 'hidden' ? 'Обновите статус, чтобы проверить готовность.' : pauseReason === 'local_limit' ? 'Ожидание обновлений приостановлено. Подготовка может продолжаться. Обновите состояние.' : 'Не удалось обновить статус.' }}
-    </UiAlert>
+    <UiAlert v-if="pauseReason === 'local_limit'">Ожидание приостановлено. Подготовка может продолжаться.</UiAlert>
 
-    <div v-if="run.status === 'running'" class="generation-progress" role="progressbar" aria-label="Генерация сценария"><span /></div>
     <template v-if="run.status === 'completed'">
       <p>Сценарий готов к оценке педагогом. Проверьте материал и источники перед проведением.</p>
       <p v-if="run.moderation_status">{{ moderationLabel(run.moderation_status) }}</p>
@@ -41,11 +35,10 @@ defineEmits<{ refresh: [] }>()
       </details>
     </template>
 
-    <div class="generation-actions">
+    <div v-if="run.status !== 'queued' && run.status !== 'running' || pauseReason === 'local_limit' || pauseReason === 'network_limit'" class="generation-actions">
       <NuxtLink v-if="run.status === 'completed' && run.scenario_id" :to="{ path: `/scenarios/${run.scenario_id}`, query: { run: run.id } }" class="ui-button ui-button--primary">Открыть сценарий</NuxtLink>
       <NuxtLink v-if="run.status === 'failed' || run.status === 'timed_out'" :to="{ path: '/constructor', query: { request: run.scenario_request_id, retry_run: run.id } }" class="ui-button ui-button--primary">Перейти к новой попытке</NuxtLink>
-      <UiButton variant="secondary" :loading="pending" @click="$emit('refresh')">Обновить состояние</UiButton>
-      <NuxtLink v-if="run.status === 'completed'" to="/events">Мои сценарии</NuxtLink>
+      <UiButton v-if="pauseReason === 'local_limit' || pauseReason === 'network_limit' || (run.status === 'completed' && !run.scenario_id)" variant="secondary" :loading="pending" @click="$emit('refresh')">Проверить ещё раз</UiButton>
     </div>
   </section>
 </template>

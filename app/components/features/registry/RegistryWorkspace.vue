@@ -13,11 +13,13 @@ defineEmits<{change:[patch:Partial<RegistryQuery>];refresh:[];action:[entry:Regi
         <img src="/icons/fe009/plus.svg" width="17" height="17" alt="">Создать мероприятие
       </NuxtLink>
     </header>
-    <RegistryFilters :query="query" :busy="busy" @change="$emit('change', $event)" />
-    <div class="registry-tools">
-      <NuxtLink to="/traditions">Библиотека школьных традиций →</NuxtLink>
-      <UiButton variant="secondary" :disabled="loading || busy" @click="$emit('refresh')">Обновить список</UiButton>
-    </div>
+    <RegistryFilters :query="query" :busy="busy" @change="$emit('change', $event)">
+      <UiButton class="registry-refresh" variant="secondary" aria-label="Обновить список" title="Обновить список" :disabled="loading || busy" @click="$emit('refresh')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 11a9 9 0 0 1 15-6l3 3m0-6v6h-6M21 13a9 9 0 0 1-15 6l-3-3m0 6v-6h6" />
+        </svg>
+      </UiButton>
+    </RegistryFilters>
 
     <div v-stable-loading="!!loading" class="registry-results ui-refresh-region" role="region" aria-label="Сценарии" tabindex="-1">
       <UiRefreshStatus v-if="loading && page" />

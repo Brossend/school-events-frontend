@@ -18,7 +18,7 @@ async function submit() {
 }
 </script>
 <template>
-  <section class="auth-card register-card"><h1>Присоединиться к школе</h1><p>Администратор школы передаст вам одноразовый код. Приглашение действует 7 дней и открывает доступ педагога.</p>
+  <section class="auth-card register-card"><h1>Присоединиться к школе</h1><p class="auth-description">Администратор школы передаст вам одноразовый код. Приглашение действует 7 дней и открывает доступ педагога.</p>
     <UiAlert v-if="success" tone="info"><strong>Вы зарегистрированы</strong><p>Войдите с указанной почтой и паролем. Школа уже добавлена в ваш профиль.</p><NuxtLink to="/login" class="ui-button ui-button--primary">Перейти ко входу</NuxtLink></UiAlert>
     <form v-else method="post" :aria-busy="busy" @submit.prevent="submit">
       <UiField v-model="form.invitation_code" label="Код приглашения" name="invitation_code" autocomplete="off" required :disabled="busy" :error="error?.field('invitation_code')" hint="Скопируйте код полностью. Не размещайте его в открытом доступе." />

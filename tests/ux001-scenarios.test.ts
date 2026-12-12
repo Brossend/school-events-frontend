@@ -15,7 +15,7 @@ import { ApiError } from '../app/utils/api-error'
 import { editable } from '../app/utils/scenario-editor'
 import { editorDoc } from './fixtures/fe007'
 
-const global = { components: { RevisionFields, ScenarioJson, UiField, UiTextarea, UiSelect, UiButton, UiAlert }, stubs: { NuxtLink: true, UiCard: { template: '<div><slot /></div>' }, UiState: true, UiPagination: true, ScenarioRequestDetails: true, GenerationLaunchPanel: true } }
+const global = { components: { RevisionFields, ScenarioJson, UiField, UiTextarea, UiSelect, UiButton, UiAlert }, stubs: { UiModal: { props: ['modelValue'], template: '<div v-if="modelValue" role="dialog"><slot /></div>' }, NuxtLink: true, UiCard: { template: '<div><slot /></div>' }, UiState: true, UiPagination: true, ScenarioRequestDetails: true, GenerationLaunchPanel: true } }
 afterEach(() => { vi.unstubAllGlobals(); window.sessionStorage.clear() })
 function constructor(request = vi.fn()) {
   for (const [name, value] of Object.entries(vue)) vi.stubGlobal(name, value)
@@ -27,6 +27,21 @@ function constructor(request = vi.fn()) {
   return mount(Constructor, { global, attachTo: document.body })
 }
 describe('UX001 scenario presentation regressions', () => {
+  it.each([true, false])('checks saved conditions on return, scenario exists = %s', async exists => {
+    const key = 'fe005:receipt:u:s'
+    window.sessionStorage.setItem(key, JSON.stringify({ state: 'saved', id: 'previous' }))
+    const w = constructor(vi.fn().mockResolvedValue({ data: { id: 'previous', school_id: 's', scenario_exists: exists } }))
+    await flushPromises()
+    expect(w.find('[role=dialog]').exists()).toBe(!exists)
+    if (!exists) {
+      expect(w.find('form').exists()).toBe(false)
+      await w.findAll('[role=dialog] button').find(button => button.text() === 'Создать новое')!.trigger('click')
+      await flushPromises()
+    }
+    expect(w.get('#constructor-step').text()).toBe('Выберите событие')
+    expect(window.sessionStorage.getItem(key)).toBeNull()
+    w.unmount()
+  })
   it.each([
     '$.materials.printable_cards[0].back_text',
     "$['materials']['printable_cards'][0]['back_text']",

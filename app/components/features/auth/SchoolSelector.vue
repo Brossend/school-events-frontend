@@ -17,7 +17,6 @@ async function select() {
       <UiSelect v-model="selected" label="Школа" :options="auth.schools.map(s => ({ value: s.school_id, label: s.name }))" placeholder="Выберите школу" required :disabled="auth.busy" />
       <UiAlert v-if="error" tone="error">{{ error }}</UiAlert>
       <UiButton :disabled="!selected || selected === auth.tenant?.school_id" :loading="auth.busy" type="submit">Применить</UiButton>
-      <p v-if="auth.tenant" role="status">Выбрана: {{ auth.tenant.school_name }}</p>
     </form>
     <UiState v-else kind="empty" title="Нет членства в школе" :description="auth.systemRole === 'none' ? 'Обратитесь к администратору школы, чтобы получить доступ.' : 'Ваш системный доступ не требует выбора школы.'" />
   </UiCard>

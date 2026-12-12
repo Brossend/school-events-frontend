@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Dashboard } from '~/types/events'
-import { academicYear, annualDate, formatDate, scenarioPath } from '~/utils/calendar'
+import { academicYear, annualDate, eventPath, eventTypeLabel, formatDate, scenarioPath } from '~/utils/calendar'
 defineProps<{ dashboard: Dashboard | null; name: string; pending?: boolean; error?: Error | null }>()
 defineEmits<{ refresh: [] }>()
 const statuses = { draft: 'Черновик', completed: 'Проверен педагогом', archived: 'В архиве' }
@@ -12,16 +12,21 @@ const statuses = { draft: 'Черновик', completed: 'Проверен пе�
       <div class="dashboard-hero__copy"><h2>Подготовьте сценарий для класса</h2><NuxtLink to="/constructor" class="ui-button hero-action"><img src="/icons/plus.svg" width="17" height="17" alt="">Создать мероприятие</NuxtLink></div>
     </section>
     <div class="dashboard-overview">
-      <section class="dashboard-events">
+      <UiCard class="dashboard-events recent-projects">
         <div class="section-heading"><h2>Ближайшие события</h2><NuxtLink to="/calendar">Календарь →</NuxtLink></div>
         <div class="ui-refresh-region">
           <UiRefreshStatus v-if="pending && dashboard" />
           <UiState v-if="pending && !dashboard" class="dashboard-event-loading" kind="loading" layout="cards" :count="2" title="Загружаем ближайшие события" />
-          <UiCard v-else-if="error"><UiState kind="error" title="Не удалось загрузить данные школы" :description="error.message"><UiButton @click="$emit('refresh')">Повторить</UiButton></UiState></UiCard>
-          <div v-else-if="dashboard?.upcoming_events.length" class="upcoming-grid"><EventCard v-for="event in dashboard.upcoming_events" :key="event.id" :event="event" :date="(event.next_date ?? annualDate(event.fixed_month, event.fixed_day))" /></div>
-          <UiCard v-else><UiState kind="empty" title="Ближайших событий пока нет" /></UiCard>
+          <template v-else-if="error"><UiState kind="error" title="Не удалось загрузить данные школы" :description="error.message"><UiButton @click="$emit('refresh')">Повторить</UiButton></UiState></template>
+          <div v-else-if="dashboard?.upcoming_events.length" class="scenario-list">
+            <article v-for="event in dashboard.upcoming_events" :key="event.id">
+              <h3><NuxtLink :to="eventPath(event.id)">{{ event.title }}</NuxtLink></h3>
+              <div class="row"><UiBadge>{{ eventTypeLabel(event.event_type) }}<template v-if="event.region_code"> · регион {{ event.region_code }}</template></UiBadge><time>{{ formatDate(event.next_date ?? annualDate(event.fixed_month, event.fixed_day)) }}</time></div>
+            </article>
+          </div>
+          <UiState v-else kind="empty" title="Ближайших событий пока нет" />
         </div>
-      </section>
+      </UiCard>
       <UiCard class="recent-projects"><div class="section-heading"><h2>Продолжить работу</h2><NuxtLink to="/events">Все сценарии →</NuxtLink></div>
         <UiState v-if="pending && !dashboard" kind="loading" layout="inline" :count="2" title="Загружаем сценарии школы" />
         <p v-else-if="error" class="dashboard-school muted">Пока не удалось загрузить список.</p>

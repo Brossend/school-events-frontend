@@ -98,8 +98,7 @@ onBeforeUnmount(controller.reset)
       </div>
       <aside class="school-profile-details">
         <UiCard class="school-profile-card school-profile-summary"><h2>Данные школы</h2><dl class="school-profile-statistics"><div class="school-profile-stat"><dt>Активные педагоги</dt><dd>{{ profile.active_teachers_count }}</dd></div><div class="school-profile-stat"><dt>Действующие традиции</dt><dd>{{ profile.traditions_count }}</dd></div><div><dt>Создана</dt><dd>{{ schoolDate(profile.created_at) }}</dd></div><div><dt>Обновлена</dt><dd>{{ schoolDate(profile.updated_at) }}</dd></div></dl></UiCard>
-        <UiCard class="school-profile-card"><h2>{{ roleLabel }}</h2><p>{{ auth.user?.name }}</p><NuxtLink to="/profile">Мой профиль</NuxtLink></UiCard>
-        <NuxtLink v-if="auth.tenant?.school_id === profile.id" to="/traditions">Традиции школы</NuxtLink>
+        <UiCard class="school-profile-card"><h2>Ваша учётная запись</h2><p>{{ auth.user?.name }}</p><p class="muted">{{ roleLabel }}</p><NuxtLink to="/profile">Мой профиль</NuxtLink></UiCard>
       </aside>
     </div>
     <UiModal v-model="confirmOpen" title="Подтвердить изменение реквизитов школы?">

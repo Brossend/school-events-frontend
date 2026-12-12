@@ -1101,6 +1101,8 @@ export interface components {
         };
         ScenarioRequestEnvelope: {
             data: {
+                /** @description При чтении условий показывает, создан ли по ним сценарий. */
+                readonly scenario_exists?: boolean;
                 /** Format: uuid */
                 id: string;
                 /** Format: uuid */
@@ -3351,6 +3353,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    is_archived?: boolean;
                     title?: string;
                     description?: string;
                     established_year?: number | null;

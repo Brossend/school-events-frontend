@@ -58,11 +58,12 @@ describe('FE-004 render and permissions', () => {
     expect(traditionPermissions(tradition, undefined, 'author', undefined, 'system_admin')).toEqual({ edit: false, version: false })
     expect(traditionPermissions(tradition, 'a', undefined, 'teacher', 'none').version).toBe(false)
   })
-  it('shows archived state with history, no archive-again or restore action', async () => {
+  it('shows archived state with history, and offers restoration', async () => {
     const w = mount(TraditionDetailContent, { props: { tradition: { ...tradition, is_archived: true }, schoolName: 'A', canEdit: true, canVersion: true }, global })
     expect(w.text()).toContain('В архиве')
     expect(w.text()).not.toContain('Архивировать традицию')
-    expect(w.text()).not.toContain('Восстановить')
+    await w.findAll('button').find(b => b.text() === 'Вернуть из архива')!.trigger('click')
+    expect(w.emitted('archive')).toHaveLength(1)
     await w.findAll('button')[0]!.trigger('click')
     expect(w.emitted('annual')).toHaveLength(1)
   })

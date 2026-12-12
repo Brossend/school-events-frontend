@@ -2,8 +2,24 @@
 import { teacherText } from '~/utils/teacher-language'
 definePageMeta({ access: { tenant: true } })
 useHead({ title: 'Генерация сценария · Школьные события' })
-const route = useRoute(), auth = useAuthStore(), api = useGenerationApi()
+const route = useRoute(), auth = useAuthStore()
 const { data, pending, error, pauseReason, refresh } = useGenerationRun(() => String(route.params.id))
-const scenario = useSchoolResource(async signal => { const result = await api.scenario(data.value!.scenario_id!, auth.tenant!.school_id, signal, data.value!.id); if (result.scenario_request_id !== data.value?.scenario_request_id) throw new Error('Результат не соответствует запросу генерации.'); return result }, () => [data.value?.id, data.value?.scenario_id, data.value?.status, auth.user?.id], () => data.value?.status === 'completed' && !!data.value.scenario_id)
 </script>
-<template><div class="generation-page"><header><NuxtLink to="/constructor" class="muted">Конструктор / Подготовка проекта</NuxtLink><h1>Подготовка сценария</h1></header><div class="generation-layout"><GenerationState v-if="data" :run="data" :show-diagnostics="auth.systemRole === 'system_admin'" :pending="pending" :read-error="error ? teacherText(error.message) : undefined" :pause-reason="pauseReason" @refresh="refresh" /><UiCard v-else><UiState v-if="pending" kind="loading" layout="detail" title="Загружаем статус" /><UiState v-else kind="error" title="Состояние недоступно" :description="error?.message"><UiButton @click="refresh">Загрузить ещё раз</UiButton></UiState></UiCard><aside class="generation-context"><UiCard v-if="data"><h2>Ваше мероприятие</h2><NuxtLink :to="{ path: '/constructor', query: { request: data.scenario_request_id } }">Исходные параметры</NuxtLink><p v-if="scenario.pending.value">Загружаем сохранённый результат…</p><UiAlert v-else-if="scenario.error.value" tone="error">{{ scenario.error.value.message }} <UiButton variant="secondary" @click="scenario.refresh">Загрузить ещё раз</UiButton></UiAlert><p v-else-if="scenario.data.value">{{ scenario.data.value.title }}</p></UiCard></aside></div></div></template>
+<template>
+  <div class="generation-page">
+    <header>
+      <NuxtLink to="/constructor" class="muted">Конструктор / Подготовка проекта</NuxtLink>
+      <h1>Подготовка сценария</h1>
+    </header>
+    <GenerationState v-if="data" :run="data" :show-diagnostics="auth.systemRole === 'system_admin'" :pending="pending" :read-error="error ? teacherText(error.message) : undefined" :pause-reason="pauseReason" @refresh="refresh" />
+    <section v-else-if="pending" class="generation-state">
+      <div class="generation-active ui-state ui-state--loading">
+        <span class="spinner" aria-hidden="true" />
+        <h2 aria-live="polite">Готовим сценарий</h2>
+      </div>
+    </section>
+    <UiCard v-else>
+      <UiState kind="error" title="Состояние недоступно" :description="error?.message"><UiButton @click="refresh">Загрузить ещё раз</UiButton></UiState>
+    </UiCard>
+  </div>
+</template>
