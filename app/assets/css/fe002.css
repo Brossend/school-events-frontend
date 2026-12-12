@@ -9,13 +9,13 @@
 .dashboard-hero__copy > p { font-size: 14px; color: #eff8ff; }
 .hero-action { background: white; color: #075c43; }
 .hero-action:hover { background: #edfff6; }
-.hero-occasion { display: grid; gap: 12px; width: 272px; flex-shrink: 0; padding: 20px; border: 1px solid white; border-radius: 16px; background: #ffffffba; color: var(--color-text); }
-.hero-occasion:hover { text-decoration: none; background: #ffffffe0; }
-.hero-occasion > span { color: var(--color-primary); font-size: 11px; font-weight: 600; }
-.hero-occasion > strong { font-size: 64px; line-height: 1.2; font-weight: 600; color: #086f4d; }
-.hero-occasion h3 { font-size: 18px; line-height: 1.5; }
-.hero-occasion > p, .hero-occasion small { color: var(--color-muted); font-size: 12px; }
-.hero-occasion small { border-top: 1px solid var(--color-border); padding-top: 12px; }
+.hero-occasion { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 16px; width: min(48%, 390px); padding: 16px 20px; border: 1px solid white; border-radius: 16px; background: #fffffff0; color: var(--color-text); }
+.hero-occasion:hover { text-decoration: none; background: white; }
+.hero-occasion time { display: grid; text-align: center; color: #086f4d; font-size: 13px; font-weight: 600; padding-right: 16px; border-right: 1px solid var(--color-border); }
+.hero-occasion strong { font-size: 40px; line-height: 1.1; }
+.hero-occasion span { color: #086f4d; font-size: 11px; font-weight: 600; text-transform: uppercase; }
+.hero-occasion h3 { font-size: 17px; line-height: 1.3; margin: 4px 0; overflow-wrap: anywhere; }
+.hero-occasion small { color: var(--color-muted); font-size: 12px; overflow-wrap: anywhere; }
 .section-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
 .section-heading h2 { font-size: 20px; line-height: 1.25; }
 .section-heading a { color: var(--color-primary); font-size: 13px; font-weight: 600; }
@@ -124,7 +124,7 @@
 .event-detail { display: grid; gap: 24px; }
 .event-detail .ui-card { display: grid; gap: 24px; }
 @media (min-width: 600px) and (max-width: 1199px) {
-  .hero-occasion { width: 180px; }
+  .hero-occasion { padding: 14px; gap: 12px; }
   .month-cell { min-height: 90px; }
   .calendar-event-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -132,17 +132,18 @@
   .calendar-composition { grid-template-columns: minmax(0, 1fr); }
 }
 @media (min-width: 1024px) {
-  .dashboard-hero__copy { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
-  .dashboard-hero .hero-action { justify-self: end; }
+  .dashboard-hero__copy:only-child { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .dashboard-hero__copy:only-child .hero-action { justify-self: end; }
   .dashboard-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 599px) {
   .app-content:has(.dashboard-flow), .app-content:has(.calendar-flow) { padding: 24px 16px 40px; }
   .dashboard-flow h1, .calendar-heading h1 { font-size: 26px; }
   .academic-badge { display: none; }
-  .dashboard-hero { padding: 24px; min-height: 0; }
+  .dashboard-hero { padding: 24px; min-height: 0; flex-direction: column; align-items: stretch; }
   .dashboard-hero h2 { font-size: 27px; }
-  .hero-occasion { display: none; }
+  .hero-occasion { width: 100%; padding: 12px; gap: 10px; }
+  .hero-occasion time { padding-right: 10px; }
   .upcoming-grid, .calendar-event-list { grid-template-columns: 1fr; gap: 12px; }
   .recent-projects { padding: 24px; }
   .month-navigation { gap: 4px; }

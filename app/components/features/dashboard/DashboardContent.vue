@@ -1,8 +1,14 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import type { Dashboard } from '~/types/events'
 import { academicYear, annualDate, eventPath, eventTypeLabel, formatDate, scenarioPath } from '~/utils/calendar'
-defineProps<{ dashboard: Dashboard | null; name: string; pending?: boolean; error?: Error | null }>()
+const props = defineProps<{ dashboard: Dashboard | null; name: string; pending?: boolean; error?: Error | null }>()
 defineEmits<{ refresh: [] }>()
+const lead = computed(() => props.dashboard?.upcoming_events[0])
+const leadDate = computed(() => {
+  const event = lead.value
+  return event && (event.next_date ?? annualDate(event.fixed_month, event.fixed_day))
+})
 const statuses = { draft: 'Черновик', completed: 'Проверен педагогом', archived: 'В архиве' }
 </script>
 <template>
@@ -10,6 +16,17 @@ const statuses = { draft: 'Черновик', completed: 'Проверен пе�
     <div class="page-heading"><h1>{{ name.trim() ? `Здравствуйте, ${name.trim().split(/\s+/)[0]}!` : 'Главная' }}</h1><UiBadge class="academic-badge">{{ academicYear() }}</UiBadge></div>
     <section class="dashboard-hero" aria-label="Подготовка мероприятия">
       <div class="dashboard-hero__copy"><h2>Подготовьте сценарий для класса</h2><NuxtLink to="/constructor" class="ui-button hero-action"><img src="/icons/plus.svg" width="17" height="17" alt="">Создать мероприятие</NuxtLink></div>
+      <NuxtLink v-if="lead && leadDate" :to="eventPath(lead.id)" class="hero-occasion">
+        <time :datetime="leadDate">
+          <strong>{{ leadDate.slice(-2) }}</strong>
+          {{ formatDate(leadDate, { year: undefined }).split(' ')[1] }}
+        </time>
+        <div>
+          <span>Ближайший повод</span>
+          <h3>{{ lead.title }}</h3>
+          <small>{{ eventTypeLabel(lead.event_type) }}</small>
+        </div>
+      </NuxtLink>
     </section>
     <div class="dashboard-overview">
       <UiCard class="dashboard-events recent-projects">
