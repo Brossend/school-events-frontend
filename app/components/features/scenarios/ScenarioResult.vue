@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { JsonValue, ScenarioResult } from '~/types/generation'
-import { moderationLabel } from '~/utils/generation'
 const props = defineProps<{ scenario: ScenarioResult; schoolName?: string; showDiagnostics?: boolean }>()
 defineEmits<{ inspect: [id: string] }>()
 const revision = computed(() => props.scenario.revision), content = computed(() => revision.value?.content_payload ?? {})
@@ -19,7 +18,6 @@ function range(index: number) { const from = stages.value.slice(0, index).reduce
       <h1>{{ scenario.title }}</h1>
       <div class="scenario-badges">
         <UiBadge>{{ ({ draft: 'Черновик', completed: 'Есть подтверждение', archived: 'Архив' } as Record<string, string>)[scenario.status] ?? 'Статус уточняется' }}</UiBadge>
-        <UiBadge>{{ revision?.quality_review?.status === 'blocked' ? 'Требуется доработка' : revision?.quality_review?.ai_review && scenario.moderation_status === 'verification_passed' ? 'Структура проверена' : moderationLabel(scenario.moderation_status) }}</UiBadge>
         <span v-if="revision" class="muted">Версия {{ revision.version_number }}</span>
       </div>
       <dl class="scenario-summary">
@@ -40,7 +38,7 @@ function range(index: number) { const from = stages.value.slice(0, index).reduce
     </details>
     <div class="scenario-notices">
       <UiAlert v-if="revision && !revision.is_current" tone="warning">Показана версия {{ revision.version_number }}. Откройте актуальную версию перед внесением изменений.</UiAlert>
-      <ScenarioQualityNotice v-if="revision" :review="revision.quality_review ?? scenario.quality_review" :confirmed="scenario.status === 'completed' && revision.is_current" :mock="scenario.provider === 'mock'" />
+      <ScenarioQualityNotice v-if="revision" :hide-status="!!$slots['after-actions']" :review="revision.quality_review ?? scenario.quality_review" :confirmed="scenario.status === 'completed' && revision.is_current" :mock="scenario.provider === 'mock'" />
     </div>
 
     <UiState v-if="!revision" kind="empty" title="Версия сценария недоступна" />

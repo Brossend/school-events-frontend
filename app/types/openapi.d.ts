@@ -258,6 +258,24 @@ export interface paths {
         patch: operations["updateScenarioRevision"];
         trace?: never;
     };
+    "/scenarios/{id}/revisions/{version}/ai-review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Получить замечания без запуска ИИ */
+        get: operations["readRevisionAi"];
+        put?: never;
+        /** Запросить проверку, улучшение или отклонить предложения */
+        post: operations["requestRevisionAi"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/scenarios/{id}/revisions/{version}/verifications": {
         parameters: {
             query?: never;
@@ -1146,6 +1164,8 @@ export interface components {
                 /** Format: uuid */
                 id: string;
                 /** @enum {string} */
+                phase?: "generation" | "review";
+                /** @enum {string} */
                 status: "queued" | "running" | "completed" | "failed" | "timed_out";
                 /** Format: uuid */
                 scenario_id?: string | null;
@@ -1292,8 +1312,28 @@ export interface components {
                 quality_review?: components["schemas"]["QualityReview"];
             };
         };
+        RevisionAiState: {
+            status: string;
+            corrected: number;
+            running: string | null;
+            failed: boolean;
+            empty: boolean;
+            proposal: string;
+            items: {
+                section: string | null;
+                path: string;
+                text: string;
+                message: string;
+                replacement: string;
+                dismissed?: boolean;
+            }[];
+        };
         /** @description Все поля опциональны для поддержки частичного обновления (Partial Edit). Непереданные поля наследуются сервером из текущей ревизии. */
         UpdateScenarioRevisionRequest: {
+            ai_selection?: {
+                proposal: string;
+                indexes: number[];
+            };
             concept?: string;
             pedagogical_goal?: string;
             pedagogical_tasks?: Record<string, never>;
@@ -2723,6 +2763,69 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    readRevisionAi: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Предложения для этой версии */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RevisionAiState"];
+                    };
+                };
+            };
+        };
+    };
+    requestRevisionAi: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    action: "review" | "rewrite" | "reject";
+                    sections?: string[];
+                    wish?: string;
+                    proposal?: string;
+                    indexes?: number[];
+                };
+            };
+        };
+        responses: {
+            /** @description Предложения для этой версии */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RevisionAiState"];
+                    };
+                };
             };
         };
     };

@@ -20,12 +20,12 @@ export function signoffBlock(doc: EditorDocument | null, checks: Verification | 
   if (!checks || checks.status === 'pending_verification' || checks.status === 'running') return 'Дождитесь завершения проверки.'
   if (checks.status === 'failed_engine') return 'Механизм проверки недоступен. Повторите проверку.'
   if (checks.p0 > 0 || checks.status === 'blocked') return 'Устраните блокирующие замечания P0.'
-  if (!readyRun || readyRun !== checks.id) return 'Сначала нажмите «Проверить сценарий». После проверки можно подтвердить текущую версию.'
+  if (!readyRun || readyRun !== checks.id) return 'Обновите состояние сценария перед подтверждением.'
   if (!c.safety_checked || !c.timing_fit || !c.cultural_context_approved) return 'Лично подтвердите все три пункта.'
-  if ((checks.p1 > 0 || checks.status === 'passed_with_warnings') && !c.warnings_acknowledged) return 'Подтвердите ознакомление с предупреждениями P1.'
+  if ((checks.p1 > 0 || checks.status === 'passed_with_warnings') && !c.warnings_acknowledged) return 'Подтвердите ознакомление с предупреждениями.'
   return ''
 }
-export function createScenarioEditor(service: EditorServices, context: () => EditorContext, options: { interval?: number; maxWait?: number; requestTimeout?: number } = {}) {
+export function createScenarioEditor(service: EditorServices, context: () => EditorContext, options: { autoReady?: boolean; interval?: number; maxWait?: number; requestTimeout?: number } = {}) {
   const document = shallowRef<EditorDocument | null>(null), latest = shallowRef<EditorDocument | null>(null), draft = ref<RevisionPatch | null>(null), baseline = ref(''), checks = shallowRef<Verification | null>(null), error = shallowRef<Error | null>(null), busy = ref(''), uncertain = ref(''), conflict = ref(false), checklist = ref(blankChecklist()), readyRun = ref<string | null>(null), confirmed = ref(false), pause = ref(''), savedVersion = ref<number | null>(null)
   const dirty = computed(() => !!draft.value && JSON.stringify(draft.value) !== baseline.value), canEdit = computed(() => mayEdit(document.value, context())), block = computed(() => !canEdit.value ? 'Нет полномочий для подтверждения.' : busy.value || uncertain.value ? 'Дождитесь сверки результата операции.' : signoffBlock(document.value, checks.value, readyRun.value, dirty.value, checklist.value))
   let epoch = 0, controller: AbortController | undefined, timer: ReturnType<typeof setTimeout> | undefined, visible = true, started = 0, errors = 0
@@ -40,6 +40,7 @@ export function createScenarioEditor(service: EditorServices, context: () => Edi
   }
   function applyChecks(v: Verification) {
     checks.value=v
+    if (options.autoReady && ['passed', 'passed_with_warnings'].includes(v.status)) readyRun.value = v.id
     if (document.value) {
       const doc=document.value, status=({passed:'verification_passed',passed_with_warnings:'verification_passed_with_warnings',blocked:'verification_blocked'} as Record<string,string>)[v.status] ?? v.status
       const revision={...doc.revision,moderation_status:status,moderation_state:{...doc.revision.moderation_state,p0_violations_count:v.p0,p1_violations_count:v.p1,status}}

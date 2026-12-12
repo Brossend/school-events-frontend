@@ -2,7 +2,7 @@ import type { JsonValue, ScenarioResult, ScenarioRevision } from './generation'
 import type { paths, components } from './openapi'
 type WithBody<T, B> = Omit<T, 'requestBody'> & { requestBody: { content: { 'application/json': B } } }
 export interface EditorOperationOverrides {
-  '/scenarios/{id}/revisions/{version}': { patch: WithBody<NonNullable<paths['/scenarios/{id}/revisions/{version}']['patch']>, RevisionPatch> };
+  '/scenarios/{id}/revisions/{version}': { patch: WithBody<NonNullable<paths['/scenarios/{id}/revisions/{version}']['patch']>, RevisionPatch | { ai_selection: { proposal: string; indexes: number[] } }> };
   '/scenarios/{id}/revisions/{version}/signoff': { post: WithBody<NonNullable<paths['/scenarios/{id}/revisions/{version}/signoff']['post']>, components['schemas']['TeacherSignoffRequest'] & { warnings_acknowledged?: boolean }> };
 }
 export interface RevisionPatch { concept: string; pedagogical_goal: string; pedagogical_tasks: Record<string, JsonValue>; stages: Record<string, JsonValue>[]; materials: Record<string, JsonValue> }

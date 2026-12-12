@@ -9,7 +9,7 @@ defineEmits<{ refresh: [] }>()
   <section class="generation-state" :class="`generation-state--${run.status}`" aria-labelledby="run-heading">
     <div v-if="run.status === 'queued' || run.status === 'running'" class="generation-active ui-state ui-state--loading">
       <span class="spinner" aria-hidden="true" />
-      <h2 id="run-heading" aria-live="polite">Готовим сценарий</h2>
+      <h2 id="run-heading" aria-live="polite">{{ run.phase === 'review' ? 'Проверяем сценарий с помощью ИИ' : 'Готовим сценарий' }}</h2>
     </div>
     <div v-else class="generation-indicator">
       <div class="generation-result-mark" aria-hidden="true">{{ run.status === 'completed' ? '✓' : '!' }}</div>

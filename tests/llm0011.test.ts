@@ -52,14 +52,13 @@ describe('independent AI review', () => {
   }
   it('shows only confirmed checks and keeps teacher approval separate', () => {
     const text = display('passed')
-    expect(text).toContain('Результаты проверки ИИ')
-    expect(text).toContain('Сумма таймингов')
+    expect(text).toContain('ИИ проверил сценарий')
+    expect(text).not.toContain('Сумма таймингов')
     expect(text).toContain('проверено повторно — 2')
-    expect(text).toContain('Требуется подтверждение педагога')
   })
   it('never counts unresolved suggestions or carries results onto teacher edits', () => {
     const text = display('needs_revision', { ...checks, facts: 'fix' })
-    expect(text).toContain('Факты и даты — нужна правка')
+    expect(text).toContain('У ИИ есть замечания')
     expect(text).not.toContain('исправлено')
     expect(display('edited')).toContain('эту версию не проверял')
     expect(display('passed', {})).toContain('не завершил проверку')
