@@ -31,7 +31,22 @@ describe('FE007 immutable editor and context',()=>{
  it.each([0,408,500])('unknown PATCH %s blocks subsequent mutation',async(status)=>{const{e,service}=setup();await e.load();e.draft.value!.concept+=' Правка';vi.mocked(service.patch).mockRejectedValue(new ApiError(status,'UNKNOWN','Неизвестно'));await e.save();await e.save();expect(service.patch).toHaveBeenCalledTimes(1);expect(e.uncertain.value).toBe('save');e.reset()})
  it('retains the unknown mutation guard after its own abort deadline',async()=>{vi.useFakeTimers();const{e,service}=setup();await e.load();e.draft.value!.concept+=' Правка';vi.mocked(service.patch).mockImplementation((_doc,_body,signal)=>new Promise((_,reject)=>signal.addEventListener('abort',()=>reject(new DOMException('Aborted','AbortError')))));const pending=e.save();await vi.advanceTimersByTimeAsync(201);await pending;expect(e.uncertain.value).toBe('save');await e.save();expect(service.patch).toHaveBeenCalledTimes(1);expect(e.draft.value?.concept).toContain('Правка');e.reset()})
  it.each(['school','user','scenario'] as const)('clears and ignores a late response after %s changes',async(field)=>{const{e,service,ctx}=setup();let resolve!:(d:ReturnType<typeof editorDoc>)=>void;let signal!:AbortSignal;vi.mocked(service.load).mockImplementation(s=>{signal=s;return new Promise(r=>{resolve=r})});const p=e.load();ctx[field]='other';e.reset();resolve(editorDoc());await p;expect(signal.aborted).toBe(true);expect(e.document.value).toBeNull();expect(e.draft.value).toBeNull();expect(e.confirmed.value).toBe(false)})
- it('opens historical versions only for reading',async()=>{const{e,service}=setup();const current=editorDoc();current.revision.version_number=2;vi.mocked(service.load).mockResolvedValue(current);await e.load();await e.history(1);expect(service.revision).toHaveBeenCalledWith(1,expect.any(AbortSignal));expect(e.canEdit.value).toBe(false);await e.save();expect(service.patch).not.toHaveBeenCalled();expect(e.document.value!.revision.version_number).toBe(1);e.reset()})
+ it('saves an explicitly selected earlier version after checking its identity and lock',async()=>{
+   const {e,service}=setup()
+   const source=editorDoc()
+   source.revision.is_current=false
+   source.scenario.current_revision_id=ids.nextKey
+   source.scenario.versions=[{id:source.revision.id,number:1,parent:null,confirmed:false,updated_at:null}]
+   vi.mocked(service.revision).mockResolvedValue(source)
+   await e.load(1)
+   expect(e.canEdit.value).toBe(true)
+   e.draft.value!.concept+=' Изменения'
+   await e.save('new')
+   expect(service.patch).toHaveBeenCalledWith(expect.objectContaining({lock:source.lock}),expect.objectContaining({save_mode:'new'}),expect.any(AbortSignal))
+   expect(e.savedVersion.value).toBe(2)
+   e.reset()
+ })
+ it('keeps unlisted historical snapshots read-only',async()=>{const{e,service}=setup();const current=editorDoc();current.revision.version_number=2;vi.mocked(service.load).mockResolvedValue(current);await e.load();await e.history(1);expect(service.revision).toHaveBeenCalledWith(1,expect.any(AbortSignal));expect(e.canEdit.value).toBe(false);await e.save();expect(service.patch).not.toHaveBeenCalled();expect(e.document.value!.revision.version_number).toBe(1);e.reset()})
  it('requires school role even when system role could read',()=>{const d=editorDoc();expect(mayEdit(d,{user:authorId,school:ids.school,scenario:ids.scenario,role:'none'})).toBe(false);expect(mayEdit(d,{user:'other',school:ids.school,scenario:ids.scenario,role:'teacher'})).toBe(false);expect(mayEdit(d,{user:authorId,school:'foreign',scenario:ids.scenario,role:'school_admin'})).toBe(false)})
 })
 describe('FE007 moderation and provenance gate',()=>{

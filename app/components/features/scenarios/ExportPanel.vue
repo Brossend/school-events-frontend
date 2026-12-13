@@ -2,8 +2,9 @@
 import { teacherText } from '~/utils/teacher-language'
 import { createExportController } from '~/utils/export-controller'
 import { createExportBlobSaver } from '~/utils/export-download'
-const props=defineProps<{ scenarioId:string; revisionId:string; version:number; disabled?:boolean; autoOpen?:boolean }>(),auth=useAuthStore(),open=ref(false)
-const context=()=>({user:auth.user?.id??'',school:auth.tenant?.school_id??'',scenario:props.scenarioId,revision:props.revisionId,version:props.version})
+const emit = defineEmits<{ opened: [] }>()
+const props=defineProps<{ scenarioId:string; revisionId:string; version:number; historical?:boolean; disabled?:boolean; autoOpen?:boolean }>(),auth=useAuthStore(),open=ref(false)
+const context=()=>({user:auth.user?.id??'',school:auth.tenant?.school_id??'',scenario:props.scenarioId,revision:props.revisionId,version:props.version,...(props.historical ? {historical:true} : {})})
 const saver=createExportBlobSaver(),ctrl=createExportController(useExportApi({...context()}),context,{getItem:key=>localStorage.getItem(key),setItem:(key,value)=>localStorage.setItem(key,value)},saver.save)
 const {format,receipt,snapshot,history,job,error,pending,pause,gate,activeEntry,storageBlocked,downloaded}=ctrl
 const jobPanel = useTemplateRef<HTMLElement>('jobPanel')
@@ -31,6 +32,7 @@ async function createFile(newAttempt: boolean) {
 function visibility(){ctrl.setVisible(!document.hidden&&open.value)}
 watch(open, value => {
   if (value) {
+    if (props.autoOpen) emit('opened')
     ctrl.reset()
     visibility()
     void ctrl.open()

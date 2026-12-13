@@ -8,6 +8,8 @@ const props = defineProps<{ id: string }>(), auth = useAuthStore()
 const context = () => ({ scenario: props.id, school: auth.tenant?.school_id ?? '', user: auth.user?.id ?? '', role: auth.tenant?.role ?? '' })
 const editor = createScenarioEditor(useScenarioEditorApi(props.id, context().school), context)
 const { document: doc, latest, draft, error, busy, uncertain, conflict, dirty, canEdit, savedVersion } = editor
+const saveOpen = ref(false)
+const initialVersion = Number(useRoute().query.version)
 const editing = ref(false), inspectorOpen = ref(false), sourceId = ref<string | null>(null), discardOpen = ref(false), leaveOpen = ref(false)
 const editSections = [
   { id: 'purpose', label: 'Цель и задачи' },
@@ -32,9 +34,14 @@ onBeforeRouteLeave(() => { if (!dirty.value && !busy.value) return true; leaveOp
 watch(leaveOpen, value => { if (!value && leaveResolve) { leaveResolve(false); leaveResolve = undefined } })
 function leave() { const resolve = leaveResolve; leaveResolve = undefined; leaveOpen.value = false; resolve?.(true) }
 function accept() { editing.value = false; editor.acceptLatest(); discardOpen.value = false }
-async function save() {
+async function save(mode: 'new' | 'update') {
+  saveOpen.value = false
   hasInlineError.value = false
-  await editor.save()
+  await editor.save(mode)
+  if (savedVersion.value && !error.value && !dirty.value && !conflict.value) {
+    await navigateTo('/scenarios/' + props.id + '?version=' + savedVersion.value, { replace: true })
+    return
+  }
   const field = fieldErrors.value[0]?.field
   if (field && canEdit.value) {
     const root = teacherPath(field).split('.')[0]
@@ -48,7 +55,7 @@ async function save() {
     else errorSummary.value?.focus()
   }
 }
-onMounted(() => { window.addEventListener('beforeunload', beforeUnload); document.addEventListener('visibilitychange', visibility); visibility(); void editor.load() })
+onMounted(() => { window.addEventListener('beforeunload', beforeUnload); document.addEventListener('visibilitychange', visibility); visibility(); void editor.load(Number.isSafeInteger(initialVersion) && initialVersion > 0 ? initialVersion : undefined) })
 onBeforeUnmount(() => { window.removeEventListener('beforeunload', beforeUnload); document.removeEventListener('visibilitychange', visibility); leaveResolve?.(false); editor.reset() })
 </script>
 <template>
@@ -80,17 +87,17 @@ onBeforeUnmount(() => { window.removeEventListener('beforeunload', beforeUnload)
     <UiCard v-if="!doc && busy" class="scenario-loading"><UiState kind="loading" layout="form" title="Загружаем редактор" /></UiCard>
     <UiCard v-else-if="!doc">
       <NuxtLink :to="`/scenarios/${id}`" class="scenario-back">← К просмотру сценария</NuxtLink>
-      <UiState kind="error" title="Редактор недоступен"><UiButton @click="editor.load">Загрузить ещё раз</UiButton></UiState>
+      <UiState kind="error" title="Редактор недоступен"><UiButton @click="editor.load()">Загрузить ещё раз</UiButton></UiState>
     </UiCard>
     <ScenarioResult
       v-else :scenario="doc.scenario" :school-name="auth.tenant?.school_name" :show-diagnostics="auth.systemRole === 'system_admin'" :switching-disabled="!!busy || dirty || conflict || !!uncertain"
       :switching="busy === 'history'" @inspect="inspect" @version="editor.history">
       <template #navigation>
-        <div class="scenario-breadcrumb"><NuxtLink :to="`/scenarios/${id}`" class="scenario-back">← К просмотру сценария</NuxtLink><span>Редактор</span></div>
+        <div class="scenario-breadcrumb"><NuxtLink :to="`/scenarios/${id}?version=${doc.revision.version_number}`" class="scenario-back">← К просмотру сценария</NuxtLink><span>Редактор</span></div>
       </template>
       <template #actions>
         <div class="scenario-main-actions">
-          <UiButton v-if="canEdit" :disabled="!dirty || !!busy || conflict || !!uncertain" :loading="busy === 'save'" @click="save">Сохранить новую версию</UiButton>
+          <UiButton v-if="canEdit" :disabled="!dirty || !!busy || conflict || !!uncertain" :loading="busy === 'save'" @click="saveOpen = true">Сохранить</UiButton>
           <UiButton v-if="canEdit" variant="secondary" :disabled="!!busy" @click="editing = !editing">{{ editing ? 'Предпросмотр' : 'Редактировать' }}</UiButton>
         </div>
         <p v-if="dirty" class="text-warning" role="status">Есть несохранённые изменения</p>
@@ -107,6 +114,7 @@ onBeforeUnmount(() => { window.removeEventListener('beforeunload', beforeUnload)
       </template>
     </ScenarioResult>
 
+    <VersionSaveDialog v-if="doc" v-model="saveOpen" :version="doc.revision.version_number" :confirmed="!!doc.signoff?.is_confirmed" @save="save" />
     <UiModal v-model="discardOpen" title="Заменить локальный черновик?">
       <p>Несохранённые изменения будут удалены из формы. Серверная версия откроется для дальнейшей работы.</p>
       <div class="actions"><UiButton variant="secondary" @click="discardOpen = false">Оставить черновик</UiButton><UiButton @click="accept">Открыть сохранённую версию</UiButton></div>

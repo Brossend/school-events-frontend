@@ -24,6 +24,16 @@ const rewrite = ref(false)
 const wish = ref('')
 const blocks = ref<string[]>([])
 const selected = ref<number[]>([])
+const saving = ref(false)
+const proposed = ref<number[]>([])
+function chooseSave(indexes: number[]) {
+  proposed.value = [...indexes]
+  saving.value = true
+}
+function apply(mode: 'new' | 'update') {
+  saving.value = false
+  void request('apply', proposed.value, mode)
+}
 const visible = computed(() => (report.value?.items ?? []).map((item, index) => ({ ...item, index })).filter(item => !item.dismissed))
 const applicable = computed(() => visible.value.filter(item => item.replacement).map(item => item.index))
 const groups = computed(() => [...new Set(visible.value.map(item => item.section ?? 'other'))])
@@ -43,7 +53,7 @@ function chooseGroup(group: string) {
   selected.value = ids.every(id => selected.value.includes(id))
     ? selected.value.filter(id => !ids.includes(id)) : [...new Set([...selected.value, ...ids])]
 }
-async function request(action?: Action, indexes: number[] = []) {
+async function request(action?: Action, indexes: number[] = [], mode?: 'new' | 'update') {
   if (busy.value) return
   clearTimeout(timer)
   busy.value = true
@@ -55,7 +65,7 @@ async function request(action?: Action, indexes: number[] = []) {
   const selection = { proposal: previous?.proposal ?? '', indexes }
   try {
     if (action === 'apply') {
-      await api.request('patch', '/scenarios/{id}/revisions/{version}', { ...options, body: { ai_selection: selection } })
+      await api.request('patch', '/scenarios/{id}/revisions/{version}', { ...options, body: { ai_selection: selection, save_mode: mode } })
       open.value = false
       emit('changed')
       return
@@ -124,17 +134,18 @@ onBeforeUnmount(() => { clearTimeout(timer); controller.abort() })
           <p v-if="item.replacement" class="after"><b>Предложение</b> {{ item.replacement }}</p>
           <p v-else>Проверьте этот фрагмент вручную.</p>
           <div class="ai-row">
-            <UiButton v-if="item.replacement" variant="secondary" :disabled="busy" @click="request('apply', [item.index])">Принять</UiButton>
+            <UiButton v-if="item.replacement" variant="secondary" :disabled="busy" @click="chooseSave([item.index])">Принять</UiButton>
             <button class="text-button" :disabled="busy" @click="request('reject', [item.index])">Отклонить</button>
           </div>
         </article>
       </div>
       <div v-if="applicable.length" class="ai-row ai-footer">
-        <UiButton :disabled="busy || !selected.length" @click="request('apply', selected)">Принять выбранные ({{ selected.length }})</UiButton>
-        <UiButton variant="secondary" :disabled="busy" @click="request('apply', applicable)">Принять все</UiButton>
+        <UiButton :disabled="busy || !selected.length" @click="chooseSave(selected)">Принять выбранные ({{ selected.length }})</UiButton>
+        <UiButton variant="secondary" :disabled="busy" @click="chooseSave(applicable)">Принять все</UiButton>
       </div>
     </template>
   </UiModal>
+  <VersionSaveDialog v-model="saving" :version="doc.revision.version_number" :confirmed="!!doc.signoff?.is_confirmed" @save="apply" />
 </template>
 
 <style scoped>
