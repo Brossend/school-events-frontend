@@ -5,8 +5,10 @@ definePageMeta({ access: { tenant: true } })
 useHead({ title: 'Просмотр сценария · Школьные события' })
 const api = useGenerationApi(), route = useRoute(), router = useRouter(), auth = useAuthStore()
 // Scope resource reads to identity; section navigation stays inside the result.
-const resourceKey = computed(() => JSON.stringify([route.params.id, route.query.run, auth.user?.id]))
-const { data, error, pending, refresh } = useSchoolResource(signal => api.scenario(String(route.params.id), auth.tenant!.school_id, signal, typeof route.query.run === 'string' ? route.query.run : undefined), () => resourceKey.value)
+const selectedVersion = ref<number>()
+watch(() => [route.params.id, auth.tenant?.school_id, auth.user?.id].join('/'), () => { selectedVersion.value = undefined }, { flush: 'sync' })
+const resourceKey = computed(() => JSON.stringify([route.params.id, selectedVersion.value, route.query.run, auth.user?.id]))
+const { data, error, pending, refresh } = useSchoolResource(signal => api.scenario(String(route.params.id), auth.tenant!.school_id, signal, typeof route.query.run === 'string' ? route.query.run : undefined, selectedVersion.value), () => resourceKey.value)
 const sourceId = ref<string | null>(null), inspectorOpen = ref(false)
 const reviewPanel = ref<{ reload: () => Promise<void> }>()
 const reviewed = shallowRef<EditorDocument | null>(null)
@@ -25,11 +27,11 @@ watch(() => [route.params.id, auth.user?.id, auth.tenant?.school_id], () => { so
     <UiCard v-if="pending" class="scenario-loading"><UiState kind="loading" layout="detail" title="Загружаем сценарий" /></UiCard>
     <UiCard v-else-if="error">
       <NuxtLink to="/events">← Мои сценарии</NuxtLink>
-      <UiState kind="error" title="Сценарий недоступен" :description="teacherText(error.message)"><UiButton @click="refresh">Загрузить ещё раз</UiButton></UiState>
+      <UiState kind="error" title="Сценарий недоступен" :description="teacherText(error.message)"><UiButton @click="refresh">Загрузить ещё раз</UiButton><UiButton v-if="selectedVersion" variant="secondary" @click="selectedVersion = undefined">К текущей версии</UiButton></UiState>
     </UiCard>
-    <ScenarioResult v-else-if="data && shown" :scenario="shown" :school-name="auth.tenant?.school_name" :show-diagnostics="auth.systemRole === 'system_admin'" @inspect="inspect">
+    <ScenarioResult v-else-if="data && shown" :scenario="shown" :school-name="auth.tenant?.school_name" :show-diagnostics="auth.systemRole === 'system_admin'" @inspect="inspect" @version="selectedVersion = $event === data.currentVersion ? undefined : $event">
       <template #navigation><NuxtLink to="/events" class="scenario-back">← Мои сценарии</NuxtLink></template>
-      <template #actions>
+      <template v-if="data.revision?.is_current" #actions>
         <div class="scenario-main-actions">
           <NuxtLink v-if="['teacher', 'school_admin'].includes(auth.tenant?.role ?? '')" :to="`/scenarios/${data.id}/edit`" class="ui-button ui-button--primary">Редактировать</NuxtLink>
           <ExportPanel v-if="data.revision" :key="`${auth.user?.id}:${auth.tenant?.school_id}:${data.revision.id}`" :auto-open="route.query.export === '1'" :scenario-id="data.id" :revision-id="data.revision.id" :version="data.revision.version_number" />
@@ -44,7 +46,7 @@ watch(() => [route.params.id, auth.user?.id, auth.tenant?.school_id], () => { so
           </div>
         </details>
       </template>
-      <template v-if="reviewed && !reviewed.archived && reviewed.revision.id === data.revision?.id && (reviewed.authorId === auth.user?.id || auth.tenant?.role === 'school_admin')" #after-actions>
+      <template v-if="data.revision?.is_current && reviewed && !reviewed.archived && reviewed.revision.id === data.revision?.id && (reviewed.authorId === auth.user?.id || auth.tenant?.role === 'school_admin')" #after-actions>
         <ScenarioAiActions :key="reviewed.revision.id" :doc="reviewed" @changed="refresh" @checked="reviewPanel?.reload()" />
       </template>
     </ScenarioResult>

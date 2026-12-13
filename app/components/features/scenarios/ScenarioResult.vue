@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { JsonValue, ScenarioResult } from '~/types/generation'
-const props = defineProps<{ scenario: ScenarioResult; schoolName?: string; showDiagnostics?: boolean }>()
-defineEmits<{ inspect: [id: string] }>()
+const props = defineProps<{ scenario: ScenarioResult; schoolName?: string; showDiagnostics?: boolean; switchingDisabled?: boolean; switching?: boolean }>()
+defineEmits<{ inspect: [id: string]; version: [version: number] }>()
 const revision = computed(() => props.scenario.revision), content = computed(() => revision.value?.content_payload ?? {})
 const audience = computed(() => { const value = content.value.target_audience; return value && typeof value === 'object' && !Array.isArray(value) ? value : {} })
 const formatLabel = computed(() => { const value = content.value.format; const type = value && typeof value === 'object' && !Array.isArray(value) ? value.format_type : null; return typeof type === 'string' ? ({ class_hour: 'Классный час', quest: 'Квест', quiz: 'Викторина', roundtable: 'Круглый стол', workshop: 'Мастерская', festival: 'Фестиваль', competition: 'Конкурс', discussion: 'Обсуждение', concert: 'Концерт', other: 'Другой формат' } as Record<string, string>)[type] ?? 'Формат уточняется' : 'Формат не указан' })
@@ -17,8 +17,21 @@ function range(index: number) { const from = stages.value.slice(0, index).reduce
       <slot name="navigation" />
       <h1>{{ scenario.title }}</h1>
       <div class="scenario-badges">
-        <UiBadge>{{ ({ draft: 'Черновик', completed: 'Есть подтверждение', archived: 'Архив' } as Record<string, string>)[scenario.status] ?? 'Статус уточняется' }}</UiBadge>
+        <UiBadge v-if="revision && !revision.is_current">Предыдущая версия</UiBadge>
+        <UiBadge v-else>{{ ({ draft: 'Черновик', completed: 'Есть подтверждение', archived: 'Архив' } as Record<string, string>)[scenario.status] ?? 'Статус уточняется' }}</UiBadge>
         <span v-if="revision" class="muted">Версия {{ revision.version_number }}</span>
+      </div>
+      <div v-if="revision && scenario.currentVersion" class="version-picker" role="group" aria-label="История версий">
+        <strong>История версий</strong>
+        <div class="version-options">
+          <button
+            v-for="n in scenario.currentVersion" :key="n" type="button"
+            :disabled="switchingDisabled || switching || n === revision.version_number"
+            :aria-pressed="n === revision.version_number" @click="$emit('version', n)">
+            Версия {{ n }}{{ n === scenario.currentVersion ? ' · текущая' : '' }}
+          </button>
+        </div>
+        <span v-if="switching" role="status">Открываем версию…</span>
       </div>
       <dl class="scenario-summary">
         <div><dt>Классы</dt><dd>{{ Array.isArray(audience.target_grades) ? audience.target_grades.join(', ') : 'Не указаны' }}</dd></div>
@@ -38,7 +51,7 @@ function range(index: number) { const from = stages.value.slice(0, index).reduce
     </details>
     <div class="scenario-notices">
       <UiAlert v-if="revision && !revision.is_current" tone="warning">Показана версия {{ revision.version_number }}. Откройте актуальную версию перед внесением изменений.</UiAlert>
-      <ScenarioQualityNotice v-if="revision" :hide-status="!!$slots['after-actions']" :review="revision.quality_review ?? scenario.quality_review" :confirmed="scenario.status === 'completed' && revision.is_current" :mock="scenario.provider === 'mock'" />
+      <ScenarioQualityNotice v-if="revision" :hide-status="!!$slots['after-actions']" :review="revision.is_current ? revision.quality_review ?? scenario.quality_review : revision.quality_review" :confirmed="scenario.status === 'completed' && revision.is_current" :mock="scenario.provider === 'mock'" />
     </div>
 
     <UiState v-if="!revision" kind="empty" title="Версия сценария недоступна" />
@@ -62,3 +75,13 @@ function range(index: number) { const from = stages.value.slice(0, index).reduce
     </template>
   </div>
 </template>
+
+<style scoped>
+.version-picker, .version-options { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.version-picker { font-size: 14px; margin-block: 12px; gap: 10px 16px; }
+.version-options { max-height: 136px; overflow-y: auto; padding: 3px; }
+.version-options button { background: white; color: #15574b; border: 1px solid #a9c8bf; border-radius: 10px; padding: 9px 13px; font: inherit; cursor: pointer; }
+.version-options button:enabled:hover { background: #e4f6ed; }
+.version-options button:disabled { cursor: default; opacity: .58; }
+.version-options button[aria-pressed=true] { color: white; background: #08784f; border-color: #08784f; opacity: 1; }
+</style>

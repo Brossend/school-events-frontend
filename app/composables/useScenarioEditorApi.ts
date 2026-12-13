@@ -1,5 +1,5 @@
 import type { EditorDocument, EditorServices, HistoricalSignoff } from '~/types/editor'
-import { parseScenario, parseRevision, currentVersion, record, string, uuid } from '~/utils/generation'
+import { parseScenario, parseSelectedRevision, record, string, uuid } from '~/utils/generation'
 import { parseVerification } from '~/utils/scenario-editor'
 import { ApiError } from '~/utils/api-error'
 export function useScenarioEditorApi(id: string, schoolId: string): EditorServices {
@@ -7,12 +7,11 @@ export function useScenarioEditorApi(id: string, schoolId: string): EditorServic
   function active(signal: AbortSignal) { if (signal.aborted) throw new DOMException('Aborted', 'AbortError'); if (!auth.authenticated || !userId || auth.user?.id !== userId || auth.tenant?.school_id !== schoolId) throw new ApiError(403, 'EDITOR_CONTEXT_CHANGED', 'Контекст пользователя или школы изменился.') }
   async function load(signal: AbortSignal, selected?: number): Promise<EditorDocument> {
     active(signal)
-    const envelope = await api.request('get', '/scenarios/{id}', { params: { id }, schoolId, signal, reportError: false }), raw = record(record(envelope).data), scenario = parseScenario(envelope, schoolId), current = currentVersion(envelope)
+    const envelope = await api.request('get', '/scenarios/{id}', { params: { id }, schoolId, signal, reportError: false }), raw = record(record(envelope).data), scenario = parseScenario(envelope, schoolId), current = scenario.currentVersion
     if (scenario.id !== id || current == null || typeof raw.optimistic_lock_version !== 'number' || !Number.isInteger(raw.optimistic_lock_version) || raw.optimistic_lock_version < 0) throw new Error('Сервер не передал актуальную ревизию или optimistic lock.')
     const version = selected ?? current
     const payload = await api.request('get', '/scenarios/{id}/revisions/{version}', { params: { id, version }, schoolId, signal, reportError: false }), r = record(record(payload).data)
-    const revision = parseRevision(payload, selected && selected !== current ? { ...scenario, current_revision_id: uuid(r.id) } : scenario)
-    if (revision.version_number !== version || revision.is_current !== (version === current)) throw new Error('Ревизия изменилась во время чтения. Перечитайте сценарий.')
+    const revision = parseSelectedRevision(payload, scenario, version)
     const request = record(record(await api.request('get', '/scenario-requests/{id}', { params: { id: scenario.scenario_request_id }, schoolId, signal, reportError: false })).data)
     if (request.school_id !== schoolId || request.id !== scenario.scenario_request_id) throw new ApiError(403, 'SCHOOL_MISMATCH', 'Запрос относится к другой школе.')
     let signoff: HistoricalSignoff | null = null
