@@ -15,6 +15,7 @@ const profile = (multiple = false) => ({ data: {
 } })
 
 beforeEach(() => {
+  window.localStorage.clear()
   request.mockReset()
   navigateTo.mockReset()
   vi.stubGlobal('ref', ref)
@@ -25,6 +26,28 @@ beforeEach(() => {
 })
 
 describe('session lifecycle', () => {
+  it('restores a confirmed choice over the default only for the same account with access', async () => {
+    const data = profile(true)
+    data.data.schools[0]!.is_default = true
+    request.mockImplementation(async (_method, path, options) => path === '/auth/me'
+      ? data : { data: { school_id: options.schoolId, role: 'teacher' } })
+    const auth = useAuthStore()
+    await auth.initialize()
+    await auth.selectSchool('s2')
+    async function reload() {
+      setActivePinia(createPinia())
+      const store = useAuthStore()
+      await store.initialize()
+      return store.tenant?.school_id
+    }
+    expect(await reload()).toBe('s2')
+    data.data.user.id = 'u2'
+    expect(await reload()).toBe('s1')
+    data.data.user.id = 'u1'
+    data.data.schools.pop()
+    expect(await reload()).toBe('s1')
+  })
+
   it('commits only the latest rapid school selection', async () => {
     request.mockResolvedValueOnce(profile(true))
     const auth = useAuthStore(); await auth.initialize()

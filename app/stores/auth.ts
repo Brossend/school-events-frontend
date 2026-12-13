@@ -24,6 +24,12 @@ export const useAuthStore = defineStore('auth', () => {
     () => { snapshots.clear(); registryViewport.value = null }, { flush: 'sync' })
   let initialization: Promise<void> | undefined
   let schoolSelection = 0
+  const schoolKey = computed(() => `school-events:selected-school:${user.value?.id}`)
+
+  function savedSchool() {
+    try { return window.localStorage.getItem(schoolKey.value) }
+    catch { return null }
+  }
 
   function clear() { schoolSelection++; profile.value = null; tenant.value = null; bootstrapError.value = ''; busy.value = false }
 
@@ -33,16 +39,23 @@ export const useAuthStore = defineStore('auth', () => {
     busy.value = true
     try {
       const result = await nuxtApp.$api.request('get', '/tenant/current', { schoolId: id })
-      if (selection === schoolSelection) tenant.value = result.data
+      if (selection !== schoolSelection) return
+      tenant.value = result.data
+      try { window.localStorage.setItem(schoolKey.value, result.data.school_id) }
+      catch { /* Выбор остаётся в памяти, если браузер запретил хранилище. */ }
     } finally { if (selection === schoolSelection) busy.value = false }
   }
 
   async function applyProfile(payload: unknown) {
-    const previousSchool = tenant.value?.school_id
-    profile.value = parseSessionProfile(payload)
+    const next = parseSessionProfile(payload)
+    const previousSchool = user.value?.id === next.user.id ? tenant.value?.school_id : undefined
+    schoolSelection++
+    profile.value = next
     tenant.value = null
-    const selected = schools.value.find(s => s.school_id === previousSchool) ?? schools.value.find(s => s.is_default) ?? (schools.value.length === 1 ? schools.value[0] : undefined)
+    const preferred = previousSchool ?? savedSchool()
+    const selected = schools.value.find(s => s.school_id === preferred) ?? schools.value.find(s => s.is_default) ?? (schools.value.length === 1 ? schools.value[0] : undefined)
     if (selected) await selectSchool(selected.school_id)
+    else busy.value = false
   }
 
   async function initialize(force = false) {
