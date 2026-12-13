@@ -146,13 +146,12 @@ function choose(key: VariantKey) {
 </script>
 <template>
   <div class="comparisons-page fe010 fe010-page">
-    <ResearchNavigation />
     <header class="research-heading">
       <div class="fe010-heading">
         <h1>{{ screen === 'create' ? 'Новое сравнение' : screen === 'detail' && comparison ? comparisonTypes[comparison.comparison_type] : 'Сравнение сценариев' }}</h1>
         <p v-if="screen === 'list'">Сравните два варианта одного мероприятия.</p>
       </div>
-      <UiButton v-if="screen === 'list' && canMutate" :disabled="!!pending || uncertain === 'selection'" @click="start">Новое сравнение</UiButton>
+      <UiButton v-if="screen === 'list' && canMutate" :disabled="!!pending || uncertain === 'selection'" @click="start">Создать сравнение</UiButton>
       <div v-if="screen !== 'list'" class="comparison-actions">
         <UiButton v-if="screen === 'detail' && comparison" variant="secondary" :disabled="!!pending" @click="c.reconcile">Обновить сравнение</UiButton>
         <UiButton variant="secondary" :disabled="!!pending" @click="showList">К списку сравнений</UiButton>

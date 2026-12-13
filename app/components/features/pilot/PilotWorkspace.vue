@@ -127,7 +127,6 @@ onBeforeUnmount(reset)
 </script>
 <template>
   <div class="fe010 pilot-workspace">
-    <ResearchNavigation />
     <header class="research-heading">
       <h1>Обратная связь</h1>
       <NuxtLink to="/pilot/respond" class="ui-button ui-button--primary">Заполнить анкету</NuxtLink>

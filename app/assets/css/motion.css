@@ -35,7 +35,7 @@
 
 .calendar-results { align-content: start; }
 
-:is(.ui-button, .text-button, .app-nav__link, .research-nav a, .icon-button,
+:is(.ui-button, .text-button, .app-nav__link, .icon-button,
     .calendar-date-trigger, button[aria-pressed], .constructor-steps button,
     .constructor-choice label, .constructor-grades label, .export-format,
     .comparison-card, .ui-field input, .ui-field select, .ui-field textarea,
@@ -154,7 +154,7 @@ details[open]:not(.registry-menu) > summary::before { rotate: 45deg; }
 }
 
 @media (forced-colors: active) {
-  :is(button[aria-pressed='true'], .app-nav__link[aria-current], .research-nav a[aria-current]) {
+  :is(button[aria-pressed='true'], .app-nav__link[aria-current]) {
     box-shadow: none;
     text-decoration: underline;
     text-underline-offset: .2em;

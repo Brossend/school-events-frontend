@@ -15,7 +15,7 @@ import UiCard from '../app/components/ui/UiCard.vue'
 import UiState from '../app/components/ui/UiState.vue'
 
 const id = '019a0000-0000-7000-8000-000000000003'
-const global = { components: { UiField, UiSelect, UiTextarea, UiButton, UiAlert, UiBadge, UiCard, UiState }, stubs: { ResearchNavigation: true, NuxtLink: { props: ['to'], template: '<a :href="to"><slot/></a>' }, PilotMetrics: { template: '<div>Метрики сервера</div>' }, UiModal: { props: ['modelValue','title'], template: '<section v-if="modelValue" role="dialog"><h2>{{title}}</h2><slot/></section>' } } }
+const global = { components: { UiField, UiSelect, UiTextarea, UiButton, UiAlert, UiBadge, UiCard, UiState }, stubs: { NuxtLink: { props: ['to'], template: '<a :href="to"><slot/></a>' }, PilotMetrics: { template: '<div>Метрики сервера</div>' }, UiModal: { props: ['modelValue','title'], template: '<section v-if="modelValue" role="dialog"><h2>{{title}}</h2><slot/></section>' } } }
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks() })
 function deferred<T>() { let resolve!: (value: T) => void; const promise = new Promise<T>(r => { resolve = r }); return { promise, resolve } }
 describe('FE010 uncertain writes and context cancellation', () => {
