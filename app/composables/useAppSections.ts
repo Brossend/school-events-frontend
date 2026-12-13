@@ -8,6 +8,7 @@ export function useAppSections() {
     { to: '/calendar', label: 'Календарь событий', icon: 'calendar' },
     { to: '/constructor', label: 'Создать мероприятие', icon: 'create-event' },
     { to: '/events', label: 'Мои сценарии', icon: 'files' },
+    { to: '/music', label: 'Музыка', icon: 'music' },
     { to: '/comparisons', label: 'Сравнение сценариев', icon: 'compare' },
     { to: '/traditions', label: 'Традиции школы', icon: 'traditions' },
     { to: '/pilot', label: 'Обратная связь', icon: 'feedback' },

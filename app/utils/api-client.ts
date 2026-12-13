@@ -111,7 +111,19 @@ export function createApiClient(config: ClientConfig) {
     try { ensureActive(); const response = await transport(`${origin}${exportDownloadPath(id)}`, { method: 'GET', credentials: 'include', cache: 'no-store', headers: { Accept: 'application/pdf, application/vnd.openxmlformats-officedocument.wordprocessingml.document, application/vnd.openxmlformats-officedocument.presentationml.presentation', 'X-School-Id': options.schoolId }, signal: options.signal }); ensureActive(); const result = await readExportBinary(response, id, format, options.signal, options.checksum); ensureActive(); return result }
     catch (cause) { ensureActive(); if (cause instanceof DOMException && cause.name === 'AbortError') throw cause; const error = cause instanceof ApiError ? cause : cause instanceof Error ? new ApiError(0, 'EXPORT_DOWNLOAD_ERROR', cause.message) : toApiError(0, null); if (error.status === 401) config.onUnauthorized?.(); throw error }
   }
-  return { request, csrf, downloadExport }
+  async function musicFile(ids: string[], zip: boolean, schoolId: string, signal: AbortSignal) {
+    const query = new URLSearchParams({ zip: zip ? '1' : '0' })
+    ids.forEach(id => query.append('ids[]', id))
+    const mime = zip ? 'application/zip' : 'audio/mpeg'
+    const response = await transport(origin + '/api/v1/music/download?' + query, {
+      headers: { Accept: mime, 'X-School-Id': schoolId }, credentials: 'include', cache: 'no-store', signal,
+    })
+    if (!response.ok || !response.headers.get('content-type')?.startsWith(mime)) throw new Error('Не удалось получить аудиофайл. Обновите список композиций.')
+    const blob = await response.blob()
+    if (signal.aborted || config.getSchoolId() !== schoolId) throw new DOMException('Aborted', 'AbortError')
+    return blob
+  }
+  return { request, csrf, downloadExport, musicFile }
 }
 
 export type ApiClient = ReturnType<typeof createApiClient>

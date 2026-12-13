@@ -1,4 +1,68 @@
 export interface paths {
+    "/music": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listMyMusic"];
+        put?: never;
+        post: operations["composeMusic"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/music/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["musicOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/music/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateMusic"];
+        trace?: never;
+    };
+    "/music/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["downloadMusic"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/login": {
         parameters: {
             query?: never;
@@ -890,6 +954,52 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        MusicSettings: {
+            purpose: string;
+            style: string;
+            mood: string;
+            instrument: string;
+            bpm: number;
+            seconds: number;
+            wish?: string | null;
+        };
+        MusicInput: components["schemas"]["MusicSettings"] & {
+            title: string;
+            revision_id?: string | null;
+            stage_id?: string | null;
+        };
+        MusicTrack: {
+            id: string;
+            title: string;
+            revision_id: string | null;
+            stage_id: string | null;
+            stage_title: string | null;
+            /** @enum {unknown} */
+            source: "ai" | "local" | null;
+            favorite: boolean;
+            /** @enum {unknown} */
+            status: "queued" | "composing" | "ready" | "failed";
+            settings: components["schemas"]["MusicSettings"];
+            created_at: string;
+        };
+        MusicOptions: {
+            moods: string[];
+            styles: string[];
+            purposes: string[];
+            instruments: string[];
+            versions: {
+                id: string;
+                scenario_id: string;
+                version: number;
+                title: string;
+                stages: {
+                    id: string;
+                    title: string;
+                    duration_minutes: number;
+                    stage_type: string;
+                }[];
+            }[];
+        };
         SchoolInvitation: {
             /** Format: uuid */
             id: string;
@@ -2267,6 +2377,136 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    listMyMusic: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Личная фонотека активной школы */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MusicTrack"][];
+                    };
+                };
+            };
+        };
+    };
+    composeMusic: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    tracks: components["schemas"]["MusicInput"][];
+                };
+            };
+        };
+        responses: {
+            /** @description Задания приняты */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            ids: string[];
+                        };
+                    };
+                };
+            };
+        };
+    };
+    musicOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Параметры музыкального конструктора */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MusicOptions"];
+                    };
+                };
+            };
+        };
+    };
+    updateMusic: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    favorite?: boolean;
+                    revision_id?: string | null;
+                    stage_id?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Композиция обновлена */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MusicTrack"];
+                    };
+                };
+            };
+        };
+    };
+    downloadMusic: {
+        parameters: {
+            query: {
+                "ids[]": string[];
+                zip?: 0 | 1;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description MP3 или ZIP */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "audio/mpeg": string;
+                    "application/zip": string;
+                };
+            };
+        };
+    };
     login: {
         parameters: {
             query?: never;

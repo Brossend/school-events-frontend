@@ -71,6 +71,9 @@ watch(() => [route.params.id, auth.user?.id, auth.tenant?.school_id], () => { so
       <template v-if="data.revision?.is_current && reviewed && !reviewed.archived && reviewed.revision.id === data.revision?.id && (reviewed.authorId === auth.user?.id || auth.tenant?.role === 'school_admin')" #after-actions>
         <ScenarioAiActions :key="reviewed.revision.id" :doc="reviewed" @changed="showCurrent" @checked="reviewPanel?.reload()" />
       </template>
+      <template v-if="shown.revision && !shown.archived" #music>
+        <MusicWorkspace :key="[auth.user?.id, auth.tenant?.school_id, shown.revision.id].join(':')" :revision-id="shown.revision.id" />
+      </template>
     </ScenarioResult>
     <SourceInspector v-model="inspectorOpen" :source-id="sourceId" />
   </div>

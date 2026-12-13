@@ -51,6 +51,7 @@ function range(index: number) { const from = stages.value.slice(0, index).reduce
         <nav class="scenario-toc" aria-label="Оглавление сценария">
           <strong>Содержание</strong>
           <a v-for="section in sections" :key="section.id" :href="`#scenario-${section.id}`" @click.prevent="jump(section.id)">{{ section.label }}</a>
+          <a v-if="$slots.music" href="#scenario-music" @click.prevent="jump('music')">Музыка</a>
         </nav>
         <div class="scenario-sections">
           <section id="scenario-purpose" tabindex="-1"><h2>Цель и ожидаемый результат</h2><p>{{ revision.concept }}</p><h3>Педагогическая цель</h3><p>{{ revision.pedagogical_goal }}</p><h3>Воспитательные задачи</h3><ScenarioJson :value="content.pedagogical_tasks" /><h3>Ожидаемые результаты</h3><ScenarioJson :value="content.expected_outcomes" /><h3 v-if="content.pedagogical_mechanism">Педагогический механизм</h3><ScenarioJson v-if="content.pedagogical_mechanism" :value="content.pedagogical_mechanism" /></section>
@@ -58,6 +59,7 @@ function range(index: number) { const from = stages.value.slice(0, index).reduce
           <section id="scenario-stages" tabindex="-1"><h2>Ход мероприятия</h2><p v-if="!stages.length">Этапы не включены в ответ.</p><article v-for="(stage, i) in stages" :key="i" class="scenario-stage"><div class="scenario-stage-heading"><h3>{{ stage.title }}</h3><UiBadge tone="success">{{ range(i) }}</UiBadge></div><h4>Действия педагога</h4><p>{{ stage.teacher_actions }}</p><h4>Действия участников</h4><p>{{ stage.student_actions }}</p><template v-if="stage.dialogue_prompts"><h4>Вопросы для обсуждения</h4><ScenarioJson :value="stage.dialogue_prompts" /></template><UiAlert v-if="stage.teacher_tips">{{ stage.teacher_tips }}</UiAlert><p v-if="stage.transition_text" class="muted">{{ stage.transition_text }}</p></article><h3 v-if="content.activities">Задания и обратная связь</h3><ScenarioJson v-if="content.activities" :value="content.activities" /></section>
           <section id="scenario-roles" tabindex="-1"><h2>Роли участников</h2><ScenarioJson :value="content.roles" /></section>
           <section id="scenario-materials" tabindex="-1"><h2>Материалы и задания</h2><ScenarioJson :value="content.materials" /><h3>Ресурсы и реквизит</h3><ScenarioJson :value="content.props" /></section>
+          <section v-if="$slots.music" id="scenario-music" tabindex="-1"><slot name="music" /></section>
           <section id="scenario-recommendations" tabindex="-1"><h2>Методические рекомендации</h2><ScenarioJson :value="content.teacher_instructions" /></section>
           <section id="scenario-sources" tabindex="-1"><h2>Культурные сведения, источники и доказательства</h2><ScenarioCulturalClaims :value="content.cultural_claims" @inspect="$emit('inspect', $event)" /></section>
         </div>
