@@ -8,7 +8,7 @@ const fields: Record<string, string> = {
   duration_minutes: 'Продолжительность', dialogue_prompts: 'Вопросы для обсуждения', speaker_notes: 'Заметки ведущего',
   bullet_points: 'Содержание', source_references: 'Источник', claim_text: 'Факт для проверки',
   target_grades: 'Классы', participants_count: 'Количество участников', value_direction: 'Воспитательное направление',
-  available_resources: 'Ресурсы', family_involvement: 'Участие семьи', pedagogical_constraints: 'Особенности класса',
+  available_resources: 'Ресурсы', family_involvement: 'Участие семьи', family_involvement_level: 'Участие семьи', pedagogical_constraints: 'Особенности класса',
   scale: 'Масштаб', format_type: 'Формат', custom_event_title: 'Название события', occasion: 'Событие',
   teacher_instructions: 'Инструкции педагогу', expected_outcomes: 'Ожидаемые результаты', handout: 'Рабочий лист',
   personal: 'Личностные задачи', meta_subject: 'Метапредметные задачи', subject_specific: 'Предметные задачи',

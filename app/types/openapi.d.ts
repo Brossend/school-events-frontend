@@ -1114,6 +1114,8 @@ export interface components {
             /** @enum {string} */
             value_direction: "family" | "mutual_aid" | "historical_memory" | "labor_and_creation" | "cultural_diversity" | "civic_responsibility";
             family_involvement: boolean;
+            /** @enum {string} */
+            family_involvement_level?: "none" | "home_support" | "participation" | "co_organization";
             available_resources?: string[];
             pedagogical_constraints?: string | null;
         };
@@ -1139,6 +1141,8 @@ export interface components {
                 duration_minutes: number;
                 value_direction: string;
                 family_involvement?: boolean;
+                /** @enum {string|null} */
+                family_involvement_level?: "none" | "home_support" | "participation" | "co_organization" | null;
                 available_resources?: string[];
                 pedagogical_constraints?: string | null;
                 context_snapshot: Record<string, never>;

@@ -17,7 +17,13 @@ describe('FE005 canonical DTO and validation', () => {
   it.each(['custom', 'calendar', 'tradition'] as const)('sends exactly one %s occasion and whitelists fields', kind => { const d = valid(); d.occasion = kind === 'custom' ? { kind, title: 'Своё событие' } : { kind, id: 'server-id', title: 'Название' }; const body = scenarioBody(d); expect(['custom_event_title', 'calendar_event_id', 'tradition_version_id'].filter(k => k in body)).toHaveLength(1); expect(body).not.toHaveProperty('school_id'); expect(body).not.toHaveProperty('occasion'); expect(body.target_grades).toEqual([5]) })
   it('validates all required fields without invented defaults', () => { expect(Object.keys(validateDraft(newDraft()))).toEqual(['occasion', 'target_grades', 'participants_count', 'duration_minutes', 'scale', 'format_type', 'value_direction']); expect(() => scenarioBody(newDraft())).toThrow() })
   it.each([['5', '20', true], ['500', '240', true], ['4', '20', false], ['501', '20', false], ['5', '19', false], ['5', '241', false], ['5.5', '45', false], ['25', '', false]])('checks count=%s duration=%s', (count, duration, ok) => { const d = { ...valid(), count, duration }; expect(Object.keys(validateDraft(d)).length === 0).toBe(ok) })
-  it.each(Object.keys(scales) as (keyof typeof scales)[])('accepts scale %s', scale => { expect(scenarioBody({ ...valid(), scale }).scale).toBe(scale) })
+  it.each(['none', 'home_support', 'participation', 'co_organization'] as const)('sends family level %s', family => {
+    expect(scenarioBody({ ...valid(), family })).toMatchObject({ family_involvement: family !== 'none', family_involvement_level: family })
+  })
+  it('prevents a family workshop without onsite participation', () => {
+    expect(validateDraft({ ...valid(), family: 'home_support', scale: 'family_community' }).scale).toContain('Участники')
+  })
+  it.each(Object.keys(scales) as (keyof typeof scales)[])('accepts scale %s', scale => { expect(scenarioBody({ ...valid(), scale, family: 'participation' }).scale).toBe(scale) })
   it.each(Object.keys(formats) as (keyof typeof formats)[])('accepts format %s', format => { expect(scenarioBody({ ...valid(), format }).format_type).toBe(format) })
   it.each(Object.keys(directions) as (keyof typeof directions)[])('accepts direction %s', direction => { expect(scenarioBody({ ...valid(), direction }).value_direction).toBe(direction) })
   it('rejects arbitrary foreign tradition and accepts only current-school allowlist', () => { const list = [{ title: 'A', versions: [{ id: 'a', academic_year: '2026-2027' }] }]; expect(allowedVersion('b', list)).toBeNull(); expect(allowedVersion('a', list)?.kind).toBe('tradition') })
