@@ -41,6 +41,36 @@ describe('Music', () => {
     expect(request).toHaveBeenCalledWith('post','/music',expect.objectContaining({schoolId:'school',body:{tracks:stages.map((s,i)=>({...suggestTrack(version,s),seconds:i?300:25}))}}))
     w.unmount()
   })
+  it('shows queue, progress, completion and failures at their stages without duplicate cards', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    for (const [name,fn] of Object.entries(vue)) vi.stubGlobal(name,fn)
+    const row = (i: number, status: Track['status'], id: string) => ({
+      id, status, title: stages[i]!.title, settings: suggestTrack(version, stages[i]), revision_id: 'rev',
+      stage_title: null, stage_id: stages[i]!.id, source: null, favorite: false, created_at: new Date().toISOString(),
+    })
+    let data = [row(0,'ready','old'), row(1,'queued','new'), row(2,'failed','bad'), { ...row(1,'ready','foreign'), revision_id: 'other' }]
+    const request = vi.fn(async (_method:string, path:string) => ({ data: path === '/music/options' ? catalog : data }))
+    vi.stubGlobal('useAuthStore', () => ({tenant: {school_id:'school'}}))
+    vi.stubGlobal('useApi', () => ({request}))
+    const w = mount(MusicWorkspace, { props: { revisionId:'rev' }, global: { components: {UiButton}, stubs:{NuxtLink:true, UiModal:true} } })
+    try {
+      await flushPromises()
+      const stage = () => w.findAll('.music-stage')[1]!
+      expect(w.findAll('.music-card')).toHaveLength(3)
+      expect(stage().text()).toContain('В очереди')
+      expect(stage().find('button').exists()).toBe(false)
+      expect(w.findAll('.music-stage')[2]!.text()).toContain('Повторить')
+      data = [row(1,'composing','new'), row(1,'ready','old')]
+      await vi.advanceTimersByTimeAsync(3100)
+      expect(stage().text()).toContain('Генерируем музыку')
+      expect(stage().text()).not.toContain('Новый вариант')
+      data = [row(1,'ready','new'), row(1,'ready','old')]
+      await vi.advanceTimersByTimeAsync(3100)
+      expect(stage().findAll('.music-play')).toHaveLength(2)
+      expect(stage().text()).toContain('Скачать MP3')
+      expect(w.findAll('.music-stage')[0]!.text()).toContain('Настроить')
+    } finally { w.unmount(); vi.useRealTimers() }
+  })
   it('scopes MP3 and ZIP requests to the school and rejects JSON masquerading as audio', async () => {
     const fetch = vi.fn().mockResolvedValueOnce(new Response('bytes',{headers:{'Content-Type':'application/zip'}})).mockResolvedValueOnce(new Response('{}',{headers:{'Content-Type':'application/json'}}))
     const client = createApiClient({origin:'',getCookie:()=>'',getSchoolId:()=>'a',fetch})
