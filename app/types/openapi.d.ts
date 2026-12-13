@@ -41,7 +41,8 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete?: never;
+        /** Удалить собственную композицию и аудиофайл в активной школе */
+        delete: operations["deleteMusic"];
         options?: never;
         head?: never;
         patch: operations["updateMusic"];
@@ -2448,6 +2449,33 @@ export interface operations {
                         data: components["schemas"]["MusicOptions"];
                     };
                 };
+            };
+        };
+    };
+    deleteMusic: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Композиция удалена */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Композиция отсутствует или недоступна */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

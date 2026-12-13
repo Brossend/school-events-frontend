@@ -58,7 +58,8 @@ describe('Music', () => {
       const stage = () => w.findAll('.music-stage')[1]!
       expect(w.findAll('.music-card')).toHaveLength(3)
       expect(stage().text()).toContain('В очереди')
-      expect(stage().find('button').exists()).toBe(false)
+      expect(stage().find('.add').exists()).toBe(false)
+      expect(stage().find('.remove').exists()).toBe(true)
       expect(w.findAll('.music-stage')[2]!.text()).toContain('Повторить')
       data = [row(1,'composing','new'), row(1,'ready','old')]
       await vi.advanceTimersByTimeAsync(3100)
@@ -70,6 +71,33 @@ describe('Music', () => {
       expect(stage().text()).toContain('Скачать MP3')
       expect(w.findAll('.music-stage')[0]!.text()).toContain('Настроить')
     } finally { w.unmount(); vi.useRealTimers() }
+  })
+  it.each([true, false])('confirms removal and separates unlinking from deletion (scenario %s)', async (scenario) => {
+    for (const [name, fn] of Object.entries(vue)) vi.stubGlobal(name, fn)
+    const track = { id: 'song', title: 'Вальс', status: 'ready', revision_id: 'rev', stage_id: 's0', settings: suggestTrack(version, stages[0]) }
+    let removed = false
+    const request = vi.fn(async (method: string, path: string) => {
+      if (method !== 'get') removed = true
+      return { data: path === '/music/options' ? catalog : removed ? [] : [track] }
+    })
+    vi.stubGlobal('useAuthStore', () => ({ tenant: { school_id: 'school' } }))
+    vi.stubGlobal('useApi', () => ({ request }))
+    const w = mount(MusicWorkspace, { props: scenario ? { revisionId: 'rev' } : {}, global: { components: { UiButton },
+      stubs: { NuxtLink: true, UiModal: { props: ['modelValue'], template: '<div v-if="modelValue"><slot /></div>' } } } })
+    await flushPromises()
+    await w.get('.remove').trigger('click')
+    expect(w.get('.removal').text()).toContain('Вальс')
+    await w.get('.removal').findAll('button').at(-1)!.trigger('click')
+    expect(removed).toBe(false)
+    await w.get('.remove').trigger('click')
+    expect(w.get('.removal').text().includes('Убрать только из сценария')).toBe(scenario)
+    await w.get('.removal button').trigger('click')
+    await flushPromises()
+    expect(request).toHaveBeenCalledWith(scenario ? 'patch' : 'delete', '/music/{id}', expect.objectContaining({
+      params: { id: 'song' }, schoolId: 'school', ...(scenario ? { body: { revision_id: null, stage_id: null } } : {}),
+    }))
+    expect(w.find('.music-card').exists()).toBe(false)
+    w.unmount()
   })
   it('scopes MP3 and ZIP requests to the school and rejects JSON masquerading as audio', async () => {
     const fetch = vi.fn().mockResolvedValueOnce(new Response('bytes',{headers:{'Content-Type':'application/zip'}})).mockResolvedValueOnce(new Response('{}',{headers:{'Content-Type':'application/json'}}))

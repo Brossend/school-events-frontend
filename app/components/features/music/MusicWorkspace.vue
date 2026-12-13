@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import MusicPlayer from './MusicPlayer.vue'
 import MusicIcon from './MusicIcon.vue'
 import { durationLabel, suggestTrack, variant, type MusicInput, type MusicOptions, type Track } from '~/utils/music'
 
@@ -19,8 +20,42 @@ const draft = computed(() => items.value[index.value])
 const versions = computed(() => catalog.value?.versions ?? [])
 const selected = computed(() => versions.value.find(v => v.id === filterId.value))
 const editingVersion = computed(() => versions.value.find(v => v.id === draft.value?.revision_id))
-const playing = ref(''), audioUrl = ref(''), player = ref<HTMLAudioElement>()
-function setPlayer(el: unknown) { player.value = el instanceof HTMLAudioElement ? el : undefined }
+const playing = ref(''), audioUrl = ref(''), running = ref(false), volume = ref(0.8)
+let player: InstanceType<typeof MusicPlayer> | null = null
+let playbackRequest = 0
+function setPlayer(el: unknown) { player = el as InstanceType<typeof MusicPlayer> | null }
+const removing = shallowRef<Track>()
+const confirmOpen = ref(false), removeError = ref('')
+function confirmRemoval(track: Track) {
+  removing.value = track
+  removeError.value = ''
+  confirmOpen.value = true
+}
+async function removeTrack(detach: boolean) {
+  const track = removing.value
+  if (!track || busy.value) return
+  busy.value = true
+  removeError.value = ''
+  try {
+    if (detach) {
+      await api.request('patch', '/music/{id}', { ...scope, params: { id: track.id }, body: { revision_id: null, stage_id: null } })
+    } else {
+      await api.request('delete', '/music/{id}', { ...scope, params: { id: track.id } })
+    }
+    if (signal.aborted) return
+    ++generation
+    if (playing.value === track.id) release()
+    chosen.value = chosen.value.filter(id => id !== track.id)
+    if (!chosen.value.length) selecting.value = false
+    tracks.value = tracks.value.filter(t => t.id !== track.id)
+    message.value = detach ? 'Композиция осталась в фонотеке.' : 'Композиция удалена.'
+    confirmOpen.value = false
+    removing.value = undefined
+    void refresh()
+  } catch (e) {
+    removeError.value = e instanceof Error ? e.message : 'Не удалось изменить композицию.'
+  } finally { busy.value = false }
+}
 const chosen = ref<string[]>([])
 const visible = computed(() => tracks.value.filter(track =>
   (!filterId.value || track.revision_id === filterId.value) && (!onlyStars.value || track.favorite)
@@ -54,7 +89,9 @@ let timer: ReturnType<typeof setTimeout> | undefined
 let generation = 0
 
 function release() {
-  player.value?.pause()
+  ++playbackRequest
+  player?.stop()
+  running.value = false
   if (audioUrl.value) URL.revokeObjectURL(audioUrl.value)
   audioUrl.value = ''
   playing.value = ''
@@ -162,18 +199,24 @@ async function submit() {
   } catch (e) { failed(e) } finally { busy.value = false }
 }
 async function play(track: Track) {
-  const close = playing.value === track.id
+  if (playing.value === track.id) {
+    if (player) await player.toggle()
+    else release()
+    return
+  }
   release()
-  if (close) return
+  const requestId = playbackRequest
   playing.value = track.id
   error.value = ''
   try {
     const file = await api.musicFile([track.id], false, schoolId, signal)
-    if (playing.value !== track.id || signal.aborted) return
+    if (requestId !== playbackRequest || signal.aborted) return
     audioUrl.value = URL.createObjectURL(file)
-    await nextTick()
-    await player.value?.play().catch(() => { /* Some browsers require a second tap on the native controls. */ })
-  } catch (e) { if (playing.value === track.id) release(); failed(e) }
+  } catch (e) {
+    if (requestId !== playbackRequest) return
+    release()
+    failed(e)
+  }
 }
 async function download(track?: Track) {
   if (busy.value) return
@@ -248,8 +291,9 @@ function selectReady() {
         <article v-for="track in group.rows" :key="track.id" class="music-card" :data-track="track.id" :class="{ active: playing === track.id }">
           <div class="music-track">
             <input v-if="selecting && track.status === 'ready'" v-model="chosen" :value="track.id" :aria-label="'В ZIP — ' + track.title" type="checkbox" :disabled="chosen.length >= 20 && !chosen.includes(track.id)">
-            <button v-if="track.status === 'ready'" class="music-play" :aria-label="(playing === track.id ? 'Закрыть плеер ' : 'Слушать ') + track.title" @click="play(track)">
-              <MusicIcon :name="playing === track.id ? 'close' : 'play'" :filled="playing !== track.id" />
+            <button v-if="track.status === 'ready'" class="music-play" :aria-label="(playing === track.id && !audioUrl ? 'Отменить загрузку ' : playing === track.id && running ? 'Пауза ' : 'Слушать ') + track.title" @click="play(track)">
+              <MusicIcon v-if="playing === track.id && !audioUrl" name="spinner" />
+              <MusicIcon v-else :name="playing === track.id && running ? 'pause' : 'play'" filled />
             </button>
             <div class="music-info">
               <strong v-if="track.title !== group.stage?.title">{{ track.title }}</strong>
@@ -264,11 +308,12 @@ function selectReady() {
             </div>
             <span class="duration">{{ durationLabel(track.settings.seconds) }}</span>
             <button v-if="track.status === 'ready'" class="action music-star" :aria-label="track.favorite ? 'Убрать из избранного' : 'Добавить в избранное'" :aria-pressed="track.favorite" @click="star(track)"><MusicIcon name="star" :filled="track.favorite" /></button>
+            <button type="button" class="action remove" :disabled="busy" title="Удалить композицию" :aria-label="'Удалить композицию «' + track.title + '»'" @click="confirmRemoval(track)"><MusicIcon name="trash" /></button>
             <button v-if="track.status === 'failed'" class="action" @click="open([variant(track, versions)])">Повторить</button>
           </div>
           <template v-if="track.status === 'ready'">
             <template v-if="playing === track.id">
-              <audio v-if="audioUrl" :ref="setPlayer" :src="audioUrl" controls preload="auto" :aria-label="track.title" />
+              <MusicPlayer v-if="audioUrl" :ref="setPlayer" v-model:volume="volume" :src="audioUrl" :title="track.title" :seconds="track.settings.seconds" @running="running = $event" @close="release" />
               <p v-else>Загружаем аудио…</p>
             </template>
             <div class="track-bottom">
@@ -283,6 +328,18 @@ function selectReady() {
         </article>
       </div>
     </template>
+    <UiModal v-model="confirmOpen" title="Удалить композицию?">
+      <div v-if="removing" class="removal">
+        <strong>«{{ removing.title }}» · {{ durationLabel(removing.settings.seconds) }}</strong>
+        <p v-if="revisionId">Можно убрать трек только из этого сценария. В фонотеке он останется.</p>
+        <p v-if="removing.status === 'ready'">При полном удалении запись и MP3 исчезнут из фонотеки{{ removing.revision_id ? ' и сценария' : '' }}. Восстановить их нельзя.</p>
+        <p v-else>При полном удалении запись исчезнет из фонотеки. Результат генерации не сохранится.</p>
+        <p v-if="removeError" role="alert" class="music-warning">{{ removeError }}</p>
+        <UiButton v-if="revisionId" variant="secondary" :disabled="busy" @click="removeTrack(true)">Убрать только из сценария</UiButton>
+        <UiButton variant="danger" :disabled="busy" @click="removeTrack(false)">Удалить навсегда</UiButton>
+        <UiButton variant="secondary" :disabled="busy" @click="confirmOpen = false">Отмена</UiButton>
+      </div>
+    </UiModal>
     <UiModal v-model="modal" :title="linking ? 'Привязка к сценарию' : batch ? 'Музыка для всех этапов' : 'Создать музыку'">
       <form v-if="draft && catalog" class="music-form" @submit.prevent="submit">
         <template v-if="batch">
@@ -371,7 +428,12 @@ function selectReady() {
 .music-actions { justify-content: flex-start; gap: 4px 18px; }
 .music input { accent-color: #08784f; }
 .music input[type=checkbox] { width: 18px; height: 18px; margin: 0; }
-.music audio { width: 100%; height: 44px; }
+.music-card.active { border-color: #77b89f; }
+.music .remove { min-width: 36px; height: 36px; border-radius: 50%; color: #647988; }
+.music .remove:hover,.music .remove:focus-visible { color: #b3261e; background: #fff0ef; }
+.music-star + .remove { margin-left: -10px; }
+.removal { display: grid; gap: 12px; overflow-wrap: anywhere; }
+.removal p { font-size: 15px; }
 .music-form label { display: grid; min-width: 0; gap: 6px; }
 @container (max-width: 690px) {
   .music-tools { grid-template-columns: minmax(0,1fr) auto; gap: 8px; }
@@ -387,9 +449,9 @@ function selectReady() {
   .stage-head { flex-wrap: wrap; }
   .stage-head > div { flex-basis: calc(100% - 40px); }
   .stage-head .add { margin-left: 38px; }
-  .music-track { display: grid; grid-template-columns: auto minmax(0,1fr) auto auto; }
+  .music-track { display: grid; grid-template-columns: auto auto minmax(0,1fr) auto auto; }
   .music-info { grid-row: 2; grid-column: 1 / -1; }
-  .duration { grid-column: 3; }
+  .duration { grid-column: 3; justify-self: end; }
   .music-track:not(:has(.music-play)) { display: flex; flex-wrap: wrap; }
   .music-track:not(:has(.music-play)) .music-info { flex-basis: 60%; }
   .music .filter { padding: 8px; }
