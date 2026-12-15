@@ -2,7 +2,7 @@
 import fs from 'node:fs/promises';
 import crypto from 'node:crypto';
 import assert from 'node:assert/strict';
-const dir='docs/llm001-1/final-v152';
+const dir='test-results/review';
 if(process.env.LLM0011_LIVE!=='1')throw Error('Explicit isolated acceptance required');
 const live=JSON.parse(await fs.readFile(dir+'/live-http.json','utf8'));
 assert.equal(live.completed,true);

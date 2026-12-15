@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import crypto from 'node:crypto';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-const dir='docs/llm001-1/final-v152',origin='http://localhost:8001';
+const dir='test-results/recovery',origin='http://localhost:8001';
 if(process.env.LLM0011_LIVE!=='1'||process.env.LLM0011_FINAL_CONTRACT!=='1')throw Error('Explicit final isolated contract run required');
 const f=JSON.parse(await fs.readFile(dir+'/test-fixtures.json','utf8'));
 const primary=JSON.parse(await fs.readFile(dir+'/live-http-primary-v151.json','utf8'));
@@ -12,7 +12,7 @@ const stateScript=await fs.readFile('tests/backend/llm0011-state.php','utf8');
 function snapshot(){const r=spawnSync('docker',['compose','-f','../school/docker-compose.yml','exec','-T','-e','LLM0011_RUN='+f.runId,'app-test','php'],{input:stateScript,encoding:'utf8',windowsHide:true,maxBuffer:32*1024*1024});assert.equal(r.status,0);return JSON.parse(r.stdout);}
 const db=snapshot();assert.equal(db.database,'school_events_test');assert.equal(db.role,'school_test_user');
 assert.ok(db.generationRuns.every(r=>!['queued','running'].includes(r.status)));assert.ok(db.comparisons.every(c=>c.status!=='pending'));
-for(const row of JSON.parse(await fs.readFile('docs/llm001-1/core-contract-hashes.json','utf8'))){assert.equal(crypto.createHash('sha256').update(await fs.readFile('../school/'+row.path)).digest('hex'),row.sha256);}
+for(const row of JSON.parse(await fs.readFile('tests/fixtures/review/core-contract-hashes.json','utf8'))){assert.equal(crypto.createHash('sha256').update(await fs.readFile('../school/'+row.path)).digest('hex'),row.sha256);}
 const env=await fs.readFile('../school/.env.testing','utf8'),key=env.match(/^APP_KEY=(.+)$/m)[1].trim().replace(/^['"]|['"]$/g,'');
 const password=crypto.createHmac('sha256',key).update('LLM0011:'+f.runId).digest('hex');
 const failures=[...new Map((previous.failedAttempts||[]).map(x=>[(x.scale?'run:':'comparison:')+(x.runId||x.id),x])).values()];

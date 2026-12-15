@@ -25,10 +25,10 @@ function session(role: string) {
   const api = createApiClient({ origin, fetch: transport, getSchoolId: () => schoolId, getCookie: () => [...cookies].map(([k, v]) => `${k}=${v}`).join('; ') })
   return { api, select: (id: string) => { schoolId = id } }
 }
-afterAll(async () => { if (active) await writeFile('docs/fe004/evidence/http-mutations.json', JSON.stringify(evidence, null, 2)) })
+afterAll(async () => { if (active) await writeFile('test-results/fe004/http-mutations.json', JSON.stringify(evidence, null, 2)) })
 
 it.skipIf(!active)('safely persists traditions, immutable annual versions and archive with real RBAC and parallel uniqueness', async () => {
-  const fixture = JSON.parse(await readFile(process.env.FE004_FIXTURE_FILE ?? 'docs/fe004/evidence/test-fixtures.json', 'utf8')) as Fixture
+  const fixture = JSON.parse(await readFile(process.env.FE004_FIXTURE_FILE ?? 'test-results/fe004/test-fixtures.json', 'utf8')) as Fixture
   expect(fixture.database).toBe('school_events_test'); expect(fixture.environment).toBe('testing'); expect(fixture.databaseUser).toBe('school_test_user')
   expect(process.env.FE004_TEST_PASSWORD).toBeTruthy()
   evidence.contour = { database: fixture.database, role: fixture.databaseUser, runId: fixture.runId }

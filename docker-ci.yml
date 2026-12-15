@@ -7,6 +7,7 @@ container_image:
   dependencies: []
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
+      changes: ["**/*[!d]", "**/*[!m]d", "**/*[!.]md", "**/md", "**/d"]
   script:
     - echo "$CI_REGISTRY_PASSWORD" | docker login "$CI_REGISTRY" -u "$CI_REGISTRY_USER" --password-stdin
     - docker build --pull -t "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHA" .

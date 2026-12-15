@@ -31,13 +31,13 @@ function session(role: string) {
   const api = createApiClient({ origin, fetch: transport, getSchoolId: () => schoolId, getCookie: () => [...cookies].map(([k, v]) => `${k}=${v}`).join('; ') })
   return { api, loseNextGenerateReply: () => { dropGenerate = true }, select: (id: string) => { schoolId = id } }
 }
-afterAll(async () => { if (active) await writeFile('docs/fe006/evidence/http-mutations.json', JSON.stringify(evidence, null, 2)) })
+afterAll(async () => { if (active) await writeFile('test-results/fe006/http-mutations.json', JSON.stringify(evidence, null, 2)) })
 
 it.skipIf(!active)('executes actual isolated Redis jobs with MockLlmProvider, same-key recovery and PostgreSQL results', async () => {
-  const fixture = JSON.parse(await readFile('docs/fe006/evidence/test-fixtures.json', 'utf8')) as Fixture
+  const fixture = JSON.parse(await readFile('test-results/fe006/test-fixtures.json', 'utf8')) as Fixture
   expect([fixture.database, fixture.environment, fixture.databaseUser]).toEqual(['school_events_test', 'testing', 'school_test_user'])
   expect(fixture.queue).toMatch(/^fe006_[a-f0-9]{10}$/)
-  const env = await readFile('C:/Users/bross/WebstormProjects/school/.env.testing', 'utf8'), key = env.match(/^APP_KEY=(.+)$/m)![1]!.trim().replace(/^['"]|['"]$/g, '')
+  const env = await readFile('../school/.env.testing', 'utf8'), key = env.match(/^APP_KEY=(.+)$/m)![1]!.trim().replace(/^['"]|['"]$/g, '')
   const password = createHmac('sha256', key).update(`FE006:${fixture.runId}`).digest('hex')
   const author = session('author'), other = session('other'), director = session('director'), multi = session('multi')
   const A = fixture.schools.A.id, B = fixture.schools.B.id
@@ -64,8 +64,8 @@ it.skipIf(!active)('executes actual isolated Redis jobs with MockLlmProvider, sa
   launcher.reset(); await launcher.launch(lostLaunch); expect(launcher.receipt.value?.key).toBe(originalKey); expect(launcher.receipt.value?.runId).toBeTruthy()
   evidence.lostReplyRecovery = { requestId: lostRequest.data.id, runId: launcher.receipt.value!.runId, sameKey: true, simulation: 'actual POST 202 response discarded by transport after server acceptance; replay sent to Laravel' }
   const browserRequest = await multi.api.request('post', '/scenario-requests', { body: { ...body, scale: 'family_community', family_involvement: true, duration_minutes: 90 } })
-  await writeFile('docs/fe006/evidence/browser-request.json', JSON.stringify({ requestId: browserRequest.data.id, schoolId: A, user: 'multi', queue: fixture.queue }, null, 2))
-  const inspectArgs = ['compose', '-f', 'C:/Users/bross/WebstormProjects/school/docker-compose.yml', 'exec', '-T', '-e', `FE006_SCHOOL_A=${A}`, '-e', `FE006_SCHOOL_B=${B}`, 'app-test', 'php']
+  await writeFile('test-results/fe006/browser-request.json', JSON.stringify({ requestId: browserRequest.data.id, schoolId: A, user: 'multi', queue: fixture.queue }, null, 2))
+  const inspectArgs = ['compose', '-f', '../school/docker-compose.yml', 'exec', '-T', '-e', `FE006_SCHOOL_A=${A}`, '-e', `FE006_SCHOOL_B=${B}`, 'app-test', 'php']
   const script = await readFile('tests/backend/fe006-inspect.php', 'utf8')
   // This read verifies both PostgreSQL identity and Redis isolation before any worker is started.
   const { spawnSync } = await import('node:child_process')
@@ -75,9 +75,9 @@ it.skipIf(!active)('executes actual isolated Redis jobs with MockLlmProvider, sa
   expect([contour.database, contour.role, contour.queueConnection, contour.queueName, String(contour.redisDatabase)]).toEqual(['school_events_test', 'school_test_user', 'redis', fixture.queue, '1'])
   expect(contour.redisPrefix).toMatch(/^school_events_test/)
   evidence.contour = { database: contour.database, role: contour.role, queueConnection: contour.queueConnection, queueName: contour.queueName, redisDatabase: contour.redisDatabase, redisPrefix: contour.redisPrefix }
-  await writeFile('docs/fe006/evidence/queued-database.json', before.stdout)
-  const worker = await promisify(execFile)('docker', ['compose', '-f', 'C:/Users/bross/WebstormProjects/school/docker-compose.yml', 'exec', '-T', 'app-test', 'php', 'artisan', 'queue:work', 'redis', `--queue=${fixture.queue}`, '--stop-when-empty', '--tries=1', '--timeout=120', '--no-ansi'], { timeout: 180000, windowsHide: true })
-  await writeFile('docs/fe006/evidence/redis-worker.log', worker.stdout + worker.stderr)
+  await writeFile('test-results/fe006/queued-database.json', before.stdout)
+  const worker = await promisify(execFile)('docker', ['compose', '-f', '../school/docker-compose.yml', 'exec', '-T', 'app-test', 'php', 'artisan', 'queue:work', 'redis', `--queue=${fixture.queue}`, '--stop-when-empty', '--tries=1', '--timeout=120', '--no-ansi'], { timeout: 180000, windowsHide: true })
+  await writeFile('test-results/fe006/redis-worker.log', worker.stdout + worker.stderr)
   const completed = await getRun(); expect(completed.status).toBe('completed'); expect(completed.provider_name).toBe('mock'); expect(completed.scenario_id).toBeTruthy(); evidence.completedRun = completed
   expect(parseAccepted(await launch())).toBe(runId)
   await expect(launch(author, randomUUID())).rejects.toMatchObject({ status: 409, recovery: { scenarioId: completed.scenario_id } })
@@ -88,7 +88,7 @@ it.skipIf(!active)('executes actual isolated Redis jobs with MockLlmProvider, sa
   const revision = parseRevision(revisionEnvelope, result)
   expect(revision.version_number).toBe(1); expect(revision.content_payload.stages).toBeInstanceOf(Array); expect(revision.content_payload.cultural_claims).toBeInstanceOf(Array)
   evidence.scenario = scenarioEnvelope.data; evidence.revision = revisionEnvelope.data
-  await writeFile('docs/fe006/evidence/generated-scenario.json', JSON.stringify({ ...result, revision, provider: 'mock' }, null, 2))
+  await writeFile('test-results/fe006/generated-scenario.json', JSON.stringify({ ...result, revision, provider: 'mock' }, null, 2))
   await expect(other.api.request('get', '/scenarios/{id}', { params: { id: scenarioId } })).rejects.toMatchObject({ status: 403 })
   await expect(other.api.request('get', '/scenarios/{id}/revisions/{version}', { params: { id: scenarioId, version } })).rejects.toMatchObject({ status: 403 })
   multi.select(B)
@@ -104,7 +104,7 @@ it.skipIf(!active)('executes actual isolated Redis jobs with MockLlmProvider, sa
   expect(persisted.runs.filter((r: { scenario_request_id: string }) => r.scenario_request_id === id)).toHaveLength(1)
   expect(persisted.runs.filter((r: { scenario_request_id: string }) => r.scenario_request_id === lostRequest.data.id)).toHaveLength(1)
   expect(persisted.scenarios.find((s: { id: string }) => s.id === scenarioId).revisions).toHaveLength(1)
-  await writeFile('docs/fe006/evidence/persisted-generation.json', after.stdout)
+  await writeFile('test-results/fe006/persisted-generation.json', after.stdout)
   evidence.completed = true
 }, 300000)
 

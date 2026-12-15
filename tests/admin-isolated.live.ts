@@ -4,7 +4,7 @@ import { createHash, createHmac, randomUUID } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
 
 const active = process.env.FE011_ISOLATED === '1'
-const origin = 'http://localhost:8001', dir = 'docs/fe011/evidence'
+const origin = 'http://localhost:8001', dir = 'test-results/fe011'
 const trace: object[] = [], evidence: Record<string, unknown> = { origin, completed: false, trace }
 afterAll(async () => { if (active) await writeFile(`${dir}/http-admin.json`, JSON.stringify(evidence, null, 2)) })
 
@@ -16,7 +16,7 @@ it.skipIf(!active)('FE011 real HTTP/PostgreSQL school administration and claim p
   evidence.probe = probe
   const stateScript = await readFile('tests/backend/fe011-state.php', 'utf8')
   const snapshot = async (label: string) => {
-    const r = spawnSync('docker', ['compose', '-f', 'C:/Users/bross/WebstormProjects/school/docker-compose.yml', 'exec', '-T', '-e', `FE011_RUN=${f.runId}`, 'app-test', 'php'], { input: stateScript, encoding: 'utf8', timeout: 60000, windowsHide: true })
+    const r = spawnSync('docker', ['compose', '-f', '../school/docker-compose.yml', 'exec', '-T', '-e', `FE011_RUN=${f.runId}`, 'app-test', 'php'], { input: stateScript, encoding: 'utf8', timeout: 60000, windowsHide: true })
     if (r.status !== 0 || !r.stdout.trim().startsWith('{')) throw new Error(`FE011 scoped database inspection failed: ${label}`)
     const data = JSON.parse(r.stdout)
     await writeFile(`${dir}/postgres-${label}.json`, JSON.stringify(data, null, 2))
@@ -25,7 +25,7 @@ it.skipIf(!active)('FE011 real HTTP/PostgreSQL school administration and claim p
   const before = await snapshot('before')
   const owned = new Set<string>([...Object.values(f.schools).map(s => (s as { id: string }).id), ...Object.values(f.events) as string[], ...Object.values(f.sources) as string[], ...Object.values(f.claims).flatMap(c => Object.values(c as Record<string, string>))])
   const absent = '00000000-0000-4000-8000-000000000011'
-  const env = await readFile('C:/Users/bross/WebstormProjects/school/.env.testing', 'utf8')
+  const env = await readFile('../school/.env.testing', 'utf8')
   const key = env.match(/^APP_KEY=(.+)$/m)![1]!.trim().replace(/^['"]|['"]$/g, '')
   const password = createHmac('sha256', key).update(`FE011:${f.runId}`).digest('hex')
   function session(role: string, school?: string) {

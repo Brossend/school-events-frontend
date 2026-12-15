@@ -26,8 +26,8 @@ function session(role: string) {
   return { api, select: (value: string) => { school = value } }
 }
 afterAll(async () => {
-  await mkdir('docs/fe003/evidence', { recursive: true })
-  await writeFile('docs/fe003/evidence/provenance-http.json', JSON.stringify(results, null, 2))
+  await mkdir('test-results/fe003', { recursive: true })
+  await writeFile('test-results/fe003/provenance-http.json', JSON.stringify(results, null, 2))
 })
 
 it('loads actual event/source/claim DTOs with teacher/curator/admin RBAC', async () => {

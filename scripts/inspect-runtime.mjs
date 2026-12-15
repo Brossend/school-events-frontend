@@ -29,6 +29,7 @@ const evidence = {
   chainImportMatches: imports, textualReferences: references,
   referenceExplanation: 'renderer.mjs contains a comment describing a nitropack v2 host; this is not an import.',
 }
-await fs.writeFile('docs/evidence/production-runtime.json', JSON.stringify(evidence, null, 2))
+await fs.mkdir('test-results/api', {recursive:true})
+await fs.writeFile('test-results/api/production-runtime.json', JSON.stringify(evidence, null, 2))
 console.log(JSON.stringify(evidence, null, 2))
 if (installed.length || imports.length || response.status !== 200) process.exitCode = 1

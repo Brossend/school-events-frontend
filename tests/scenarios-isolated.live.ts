@@ -25,12 +25,12 @@ function session(role: string) {
   const api = createApiClient({ origin, fetch: transport, getSchoolId: () => schoolId, getCookie: () => [...cookies].map(([k, v]) => `${k}=${v}`).join('; ') })
   return { api, select: (id: string) => { schoolId = id } }
 }
-afterAll(async () => { if (active) await writeFile('docs/fe005/evidence/http-mutations.json', JSON.stringify(evidence, null, 2)) })
+afterAll(async () => { if (active) await writeFile('test-results/fe005/http-mutations.json', JSON.stringify(evidence, null, 2)) })
 
 it.skipIf(!active)('creates all three occasions on isolated Laravel and enforces tenant and author RBAC', async () => {
-  const fixture = JSON.parse(await readFile('docs/fe005/evidence/test-fixtures.json', 'utf8')) as Fixture
+  const fixture = JSON.parse(await readFile('test-results/fe005/test-fixtures.json', 'utf8')) as Fixture
   expect([fixture.database, fixture.environment, fixture.databaseUser]).toEqual(['school_events_test', 'testing', 'school_test_user'])
-  const env = await readFile('C:/Users/bross/WebstormProjects/school/.env.testing', 'utf8')
+  const env = await readFile('../school/.env.testing', 'utf8')
   const key = env.match(/^APP_KEY=(.+)$/m)![1]!.trim().replace(/^['"]|['"]$/g, '')
   const password = createHmac('sha256', key).update(`FE005:${fixture.runId}`).digest('hex')
   const author = session('author'), other = session('other'), director = session('director'), multi = session('multi')

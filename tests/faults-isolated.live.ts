@@ -5,10 +5,10 @@ import { spawnSync } from 'node:child_process'
 import { createServer } from 'node:http'
 import { createApiClient } from '../app/utils/api-client'
 import { createLatestResource } from '../app/utils/latest-resource'
-const dir='docs/fe012/evidence',active=process.env.FE012_ISOLATED==='1',origin='http://localhost:8001'
+const dir='test-results/fe012',active=process.env.FE012_ISOLATED==='1',origin='http://localhost:8001'
 it.skipIf(!active)('FE012 real server rollback, accepted response loss, reset socket and late tenant response',async()=>{
  const f=JSON.parse(await readFile(`${dir}/ui-bootstrap.json`,'utf8'));expect(f.completed).toBe(true)
- const environment=await readFile('C:/Users/bross/WebstormProjects/school/.env.testing','utf8');const key=environment.match(/^APP_KEY=(.+)$/m)![1]!.trim().replace(/^['"]|['"]$/g,'');const password=createHmac('sha256',key).update(`FE012:${f.runId}`).digest('hex')
+ const environment=await readFile('../school/.env.testing','utf8');const key=environment.match(/^APP_KEY=(.+)$/m)![1]!.trim().replace(/^['"]|['"]$/g,'');const password=createHmac('sha256',key).update(`FE012:${f.runId}`).digest('hex')
  const cookies=new Map<string,string>(),trace:{method:string;path:string;status:number}[]=[];const contextState: { school?: string } = {};let drop=false,hold=false
  let held!:()=>void,release!:()=>void;const heldPromise=new Promise<void>(r=>{held=r}),releasePromise=new Promise<void>(r=>{release=r})
  const api=createApiClient({origin,getSchoolId:()=>contextState.school,getCookie:()=>[...cookies].map(([k,v])=>`${k}=${v}`).join('; '),fetch:async(input,init)=>{
@@ -30,7 +30,7 @@ it.skipIf(!active)('FE012 real server rollback, accepted response loss, reset so
  await api.request('post','/auth/logout',{tenant:false,reportError:false});await login('regional')
  const source=f.sources.regional66;const before=(await api.request('get','/event-sources/{id}',{params:{id:source},tenant:false,reportError:false})).data
  const hook=await readFile('tests/backend/fe012-audit-fault.php','utf8')
- const php=(mode:string)=>{const r=spawnSync('docker',['compose','-f','C:/Users/bross/WebstormProjects/school/docker-compose.yml','exec','-T','-e',`FE012_RUN=${f.runId}`,'-e',`FE012_SOURCE=${source}`,'-e',`FE012_FAULT_MODE=${mode}`,'app-test','php'],{input:hook,encoding:'utf8',windowsHide:true,timeout:90000});if(r.status!==0)throw new Error('Isolated audit fault hook failed');const generated=JSON.parse(r.stdout);const sql=spawnSync('docker',['compose','-f','C:/Users/bross/WebstormProjects/school/docker-compose.yml','exec','-T','postgres','psql','-U','postgres','-d','school_events_test','-v','ON_ERROR_STOP=1'],{input:generated.sql,encoding:'utf8',windowsHide:true,timeout:90000});if(sql.status!==0)throw new Error('Isolated DBA fault hook failed');return {mode,database:generated.database}}
+ const php=(mode:string)=>{const r=spawnSync('docker',['compose','-f','../school/docker-compose.yml','exec','-T','-e',`FE012_RUN=${f.runId}`,'-e',`FE012_SOURCE=${source}`,'-e',`FE012_FAULT_MODE=${mode}`,'app-test','php'],{input:hook,encoding:'utf8',windowsHide:true,timeout:90000});if(r.status!==0)throw new Error('Isolated audit fault hook failed');const generated=JSON.parse(r.stdout);const sql=spawnSync('docker',['compose','-f','../school/docker-compose.yml','exec','-T','postgres','psql','-U','postgres','-d','school_events_test','-v','ON_ERROR_STOP=1'],{input:generated.sql,encoding:'utf8',windowsHide:true,timeout:90000});if(sql.status!==0)throw new Error('Isolated DBA fault hook failed');return {mode,database:generated.database}}
  try{php('remove');php('install');await expect(api.request('patch','/event-sources/{id}',{params:{id:source},body:{author:'FE012 rollback probe must not persist'},tenant:false,reportError:false})).rejects.toMatchObject({status:500})}
  finally{php('remove')}
  const after=(await api.request('get','/event-sources/{id}',{params:{id:source},tenant:false,reportError:false})).data;expect(after.author).toBe(before.author)

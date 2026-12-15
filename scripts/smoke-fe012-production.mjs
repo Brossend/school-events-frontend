@@ -10,7 +10,8 @@ await walk(root);
 const routes=[];const assets=new Set();
 for(const route of ['/login','/calendar','/school','/pilot','/system']){const response=await fetch(origin+route);const html=await response.text();routes.push({path:route,status:response.status,spaShell:html.includes('__nuxt'),normalApiOrigin:html.includes('http://localhost:8000')});for(const match of html.matchAll(/(?:src|href)="(\/_nuxt\/[^"?#]+)[^" ]*"/g))assets.add(match[1]);}
 const files=[];for(const asset of assets){const response=await fetch(origin+asset);files.push({path:asset,status:response.status,bytes:(await response.arrayBuffer()).byteLength});}
-const evidence={launch:'node .output/server/index.mjs',apiOrigin:'http://localhost:8000',routes,assets:files,runtimeDependencies:Object.keys(manifest.dependencies||{}),installedChainPackages:installed,chainImportMatches:imports,textualReferences:textual,note:'SPA shell smoke only; authenticated RBAC and logout were verified separately through live API/browser. Text comments mentioning nitropack are not imports.'};
-await fs.writeFile('docs/fe012/production-smoke.json',JSON.stringify(evidence,null,2));
+const evidence={launch:'node .output/server/index.mjs',apiOrigin:'http://localhost:8000',routes,assets:files,runtimeDependencies:Object.keys(manifest.dependencies||{}),installedChainPackages:installed,chainImportMatches:imports,textualReferences:textual,note:'SPA shell smoke only; authorization and logout require separate HTTP tests. Text comments mentioning nitropack are not imports.'};
+await fs.mkdir('test-results', {recursive:true});
+await fs.writeFile('test-results/production-smoke.json',JSON.stringify(evidence,null,2));
 if(routes.some(r=>r.status!==200||!r.spaShell||!r.normalApiOrigin)||files.some(r=>r.status!==200||!r.bytes)||installed.length||imports.length)throw Error('Production smoke failed; inspect evidence');
 console.log(JSON.stringify(evidence,null,2));

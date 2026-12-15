@@ -1,0 +1,46 @@
+{
+  "runId": "a2828ce7ff",
+  "scenarios": [
+    {
+      "scale": "class_level",
+      "requestId": "01a19212-454e-7173-99b1-976a3acb44bc",
+      "runId": "01a19212-4ad5-729a-935f-680c41949637",
+      "result": {
+        "status": "failed"
+      }
+    },
+    {
+      "scale": "all_school",
+      "requestId": "01a19214-9b27-7344-a233-8a51d0f4d79b",
+      "runId": "01a19214-a350-73cb-b7cc-eb5590e09e62",
+      "result": {
+        "status": "failed"
+      }
+    },
+    {
+      "scale": "family_community",
+      "requestId": "01a19217-c89e-71b3-9f18-81ca4acfac71",
+      "runId": "01a19217-cd4f-7329-9a46-377adf5d8f45",
+      "result": {
+        "status": "failed"
+      }
+    }
+  ],
+  "comparisons": [
+    {
+      "type": "universal_vs_personalized",
+      "id": "01a1921b-0993-7220-957e-b30766cda4ba",
+      "result": {
+        "status": "failed"
+      }
+    },
+    {
+      "type": "cultural_context",
+      "id": "01a1921c-f193-71fd-9ad1-13096f97d34b",
+      "result": {
+        "status": "failed"
+      }
+    }
+  ],
+  "syntheticOnly": true
+}

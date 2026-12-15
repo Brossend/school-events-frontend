@@ -15,6 +15,7 @@ workflow:
     - if: '$CI_COMMIT_BRANCH'
 
 dependencies:
+  rules: [{when: on_success}]
   stage: validate
   cache:
     key:
@@ -27,21 +28,27 @@ dependencies:
     paths: [node_modules/, .nuxt/]
 
 typecheck:
+  rules: [{when: on_success}]
   stage: test
   needs: [dependencies]
   script: [npm run typecheck]
 
 eslint:
+  rules: [{when: on_success}]
   stage: test
   needs: [dependencies]
   script: [npm run lint]
 
 vitest:
+  rules: [{when: on_success}]
   stage: test
   needs: [dependencies]
   script: [npm test]
 
 production_build:
+  # Build for any change except a diff consisting only of Markdown files.
+  rules:
+    - changes: ["**/*[!d]", "**/*[!m]d", "**/*[!.]md", "**/md", "**/d"]
   stage: build
   dependencies: [dependencies]
   script: [npm run build]

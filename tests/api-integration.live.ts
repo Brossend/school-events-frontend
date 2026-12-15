@@ -52,8 +52,8 @@ const client = createApiClient({
 })
 
 afterAll(async () => {
-  await mkdir('docs/evidence', { recursive: true })
-  await writeFile(process.env.LIVE_EVIDENCE_FILE ?? 'docs/evidence/live-api-results.json', JSON.stringify(evidence, null, 2))
+  await mkdir('test-results/api', { recursive: true })
+  await writeFile(process.env.LIVE_EVIDENCE_FILE ?? 'test-results/api/live-api-results.json', JSON.stringify(evidence, null, 2))
 })
 
 it('verifies real Sanctum session, memberships, school header, errors and logout', async () => {

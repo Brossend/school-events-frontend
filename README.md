@@ -1,39 +1,69 @@
-# Школьные события — frontend
+# Школьные события. Клиентская часть
 
-Рабочая платформа: <https://school-events.ru/>. Nuxt 4 / Vue 3 / TypeScript / Pinia: календарь, пятишаговый конструктор, сценарии и ревизии, модерация, тестовый Sign-Off, экспорт PDF/DOCX/PPTX, традиции, A/B и интерфейс пилотных показателей. Auth-страницы используют SSR; кабинет сохраняет клиентский рендеринг.
+## О проекте
 
-**DEPLOY-001 CLOSED — PUBLIC HTTPS VERIFIED.** Production frontend `9aee989fb0cb040bb4855d7cfc11a612fecae396`, backend `ea1a51b634a0e5b3c4acea7360e3d19ff2256b73`. Последующие документационные коммиты не меняют deployed images.
+В [приложении](https://school-events.ru) педагог выбирает повод, задает условия мероприятия, проверяет сценарий и скачивает материалы. Доступные разделы зависят от учетной записи и выбранной школы.
 
-## Сдача и доказательства
+## Основные возможности интерфейса
 
-Комплект передачи хранится в [backend docs](https://gitlab.com/Brossend2335/school-events-backend/-/tree/main/docs): [демонстрация](https://gitlab.com/Brossend2335/school-events-backend/-/blob/main/docs/HANDOFF-001-demo-guide.md), [архитектура](https://gitlab.com/Brossend2335/school-events-backend/-/blob/main/docs/HANDOFF-001-architecture.md), [ограничения](https://gitlab.com/Brossend2335/school-events-backend/-/blob/main/docs/HANDOFF-001-limitations.md), [итог](https://gitlab.com/Brossend2335/school-events-backend/-/blob/main/docs/HANDOFF-001-final-report.md), [публичная приёмка](https://gitlab.com/Brossend2335/school-events-backend/-/blob/main/docs/DEPLOY-001.1-final-acceptance.md).
+- Календарь, карточки событий, собственные темы и традиции школы.
+- Конструктор, наблюдение за генерацией, рецензия и редактор версий.
+- Подтверждение и экспорт документов, музыкальная библиотека.
+- Сравнение вариантов, приглашения и анкеты исследования.
 
-Production использует MockProvider. Реальная LiteLLM проверена отдельно; педагогическая экспертиза и полноценный пилот с реальными участниками не проводились. Демо имеет содержательные замечания Quality Gate. Тестовый Sign-Off не означает методическое одобрение.
+## Технологический стек и требования к окружению
+
+Nuxt 4, Vue 3, TypeScript, Pinia. Для воспроизводимой установки используйте Node.js 24.22.1 из [.node-version](.node-version) и npm. Для входа и работы с данными нужен запущенный [сервер](https://gitlab.com/Brossend2335/school-events-backend).
+
+## Установка зависимостей
+
+```sh
+git clone https://gitlab.com/Brossend2335/school-events-frontend.git schoolFrontend
+cd schoolFrontend
+npm ci
+cp .env.example .env
+```
+
+## Настройка подключения к серверной части
+
+Задайте `NUXT_PUBLIC_API_ORIGIN=http://localhost:8000` без `/api/v1`. Используйте одно имя хоста для обеих частей. Разрешите `http://localhost:3000` в CORS и `localhost:3000` в настройках Sanctum на сервере. Ключи моделей клиенту не нужны.
 
 ## Локальный запуск
 
-Нужен Node.js 24.15+ (проверено 24.22.1, `.nvmrc`) и отдельно запущенный backend `http://localhost:8000`.
+Выполните `npm run dev` и откройте [страницу входа](http://localhost:3000/login). Используйте локальную учетную запись или приглашение школы. При первом входе выберите школу, если доступны несколько организаций.
 
-```powershell
-npm ci
-Copy-Item .env.example .env
-npm run dev
-```
+## Проверка типов и линтинг
 
-Откройте `http://localhost:3000`. `NUXT_PUBLIC_API_ORIGIN` задаёт адрес API. Используйте один hostname localhost и согласованные CORS/Sanctum настройки. Для чистой практики UX-001 запустите `python scripts/ux001-local.py --start` в backend, импортируйте календарь и создайте первого администратора через `practice:bootstrap`. Затем запустите frontend с `NUXT_PUBLIC_API_ORIGIN=http://localhost:8020` на порту 3030. Педагоги регистрируются по одноразовым приглашениям администратора. [Отчёт и точные команды UX-001](docs/UX-001-final-report.md), [изоляция тестов](docs/FE-012-launch.md).
-
-```powershell
+```sh
 npm run typecheck
 npm run lint
-npm test
+```
+
+## Тестирование
+
+`npm test` запускает Vitest. Для HTTP-проверок подготовьте отдельное окружение по [инструкции](docs/testing.md).
+
+## Сборка приложения
+
+```sh
 npm run build
 npm run preview
 ```
 
-API types обновляются `npm run api:generate` из `../school/docs/openapi.yaml`. Live integration tests требуют отдельной тестовой БД и не предназначены для production.
+Сборка создает `.output`. Освободите порт локального сервера перед предварительным просмотром.
 
-## Репозитории и CI/CD
+## Развертывание
 
-[GitLab frontend](https://gitlab.com/Brossend2335/school-events-frontend) и [backend](https://gitlab.com/Brossend2335/school-events-backend) — основные; [GitHub frontend](https://github.com/Brossend/school-events-frontend) и [backend](https://github.com/Brossend/school-events-backend) — закрытые зеркала main. [Frontend pipeline 3041847464](https://gitlab.com/Brossend2335/school-events-frontend/-/pipelines/3041847464) прошёл все 7 jobs. Deployment выполняется backend pipeline с закреплённым frontend SHA; GitHub Actions не используется.
+Для запуска сборки с Node.js выполните `node .output/server/index.mjs` с переменными процесса. Для контейнерного выпуска используйте [инструкцию по развертыванию](docs/deployment.md).
 
-В feature-ветке UX-001 доступны регистрация по приглашению и «Запомнить меня на 30 дней»; кнопка неработающего демовхода удалена. Отправка приглашений по почте и восстановление пароля не реализованы: код передаётся вручную. Эти изменения локальные и ещё не опубликованы. Исторические FE/LLM/DEPLOY отчёты отражают состояние соответствующих этапов.
+## Дополнительная документация
+
+- [Возможности интерфейса](docs/features.md) и [архитектура](docs/architecture.md).
+- [Подключение API](docs/api-integration.md) и [локальная разработка](docs/development.md).
+
+## Связанные репозитории
+
+- Серверная часть на [GitLab](https://gitlab.com/Brossend2335/school-events-backend) и [GitHub](https://github.com/Brossend/school-events-backend).
+- Клиентская часть на [GitLab](https://gitlab.com/Brossend2335/school-events-frontend) и [GitHub](https://github.com/Brossend/school-events-frontend).
+
+Основная ветка разработки находится в GitLab. При расхождении сверяйте версию с GitLab.

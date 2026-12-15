@@ -1454,6 +1454,8 @@ export interface components {
             pedagogical_tasks?: Record<string, never>;
             stages?: Record<string, never>[];
             materials?: Record<string, never>;
+            teacher_instructions?: Record<string, never>;
+            activities?: Record<string, never>[];
         };
         VerificationRunEnvelope: {
             data: {

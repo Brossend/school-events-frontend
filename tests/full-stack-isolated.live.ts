@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process'
 // Raw HTTP JSON is deliberately inspected at the boundary, before frontend parsers.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Json = Record<string, any>
-const active=process.env.FE012_ISOLATED==='1', origin='http://localhost:8001', dir='docs/fe012/evidence'
+const active=process.env.FE012_ISOLATED==='1', origin='http://localhost:8001', dir='test-results/fe012'
 const trace:Json[]=[], phases:Json[]=[], secrets=new Set<string>()
 const evidence:Json={origin,completed:false,trace,phases,syntheticOnly:true}
 const redact=(value:unknown):unknown=>{
@@ -17,7 +17,7 @@ const redact=(value:unknown):unknown=>{
 async function save(){await mkdir(dir,{recursive:true});await writeFile(`${dir}/http-full-stack.json`,JSON.stringify(redact(evidence),null,2))}
 afterAll(async()=>{if(active)await save()})
 function php(script:string,env:Record<string,string>={}){
- const args=['compose','-f','C:/Users/bross/WebstormProjects/school/docker-compose.yml','exec','-T']
+ const args=['compose','-f','../school/docker-compose.yml','exec','-T']
  for(const[k,v]of Object.entries(env))args.push('-e',`${k}=${v}`)
  args.push('app-test','php');const r=spawnSync('docker',args,{input:script,encoding:'utf8',windowsHide:true,timeout:90000})
  if(r.status!==0)throw new Error('FE012 isolated PHP checkpoint failed')
@@ -27,7 +27,7 @@ it.skipIf(!active)('FE012 full-stack real isolated endpoints and Redis exports',
  const f=JSON.parse(await readFile(`${dir}/test-fixtures.json`,'utf8')) as Json
  expect([f.origin,f.database,f.environment,f.databaseUser]).toEqual([origin,'school_events_test','testing','school_test_user'])
  const probe=await fetch(`${origin}/api/v1/test/environment-probe`).then(r=>r.json());expect(probe.database).toBe('school_events_test');evidence.probe=probe;evidence.runId=f.runId
- const env=await readFile('C:/Users/bross/WebstormProjects/school/.env.testing','utf8');const key=env.match(/^APP_KEY=(.+)$/m)![1]!.trim().replace(/^['"]|['"]$/g,'')
+ const env=await readFile('../school/.env.testing','utf8');const key=env.match(/^APP_KEY=(.+)$/m)![1]!.trim().replace(/^['"]|['"]$/g,'')
  const password=createHmac('sha256',key).update(`FE012:${f.runId}`).digest('hex');secrets.add(password);secrets.add(key)
  const owned=new Set<string>([...Object.values(f.schools).map((s)=>String((s as Json).id)),...Object.values(f.events) as string[],...Object.values(f.sources) as string[],...Object.values(f.claims).flatMap(c=>Object.values(c as Json)) as string[]])
  const track=(id:unknown)=>{expect(typeof id).toBe('string');expect(String(id)).toMatch(/^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i);owned.add(String(id));return String(id)}

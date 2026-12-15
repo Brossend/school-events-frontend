@@ -5,12 +5,12 @@ import os from 'node:os'
 
 // The private access file is created by the local bootstrap/integration run.
 // Credentials and cookies are never written to the evidence directory.
-const runtime = process.env.CODEX_NODE_MODULES || path.join(os.homedir(), '.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules')
+const runtime = process.env.PLAYWRIGHT_MODULES || process.cwd()
 const require = createRequire(path.join(runtime, 'package.json'))
 const { chromium } = require('playwright')
 const origin = process.env.UX001_FRONTEND || 'http://localhost:3030'
-const access = JSON.parse(await fs.readFile(process.env.UX001_ACCESS || path.join(os.homedir(), '.codex/ux001/clean-browser-access.json'), 'utf8'))
-const out = path.resolve(process.env.UX001_EVIDENCE || 'docs/ux001/evidence')
+const access = JSON.parse(await fs.readFile(process.env.UX001_ACCESS || path.join(os.homedir(), '.school-events/clean-browser-access.json'), 'utf8'))
+const out = path.resolve(process.env.UX001_EVIDENCE || 'test-results/browser')
 await fs.mkdir(path.join(out, 'screenshots'), { recursive: true })
 const browser = await chromium.launch({ headless: true })
 const context = await browser.newContext({ viewport: { width: 1440, height: 900 } })

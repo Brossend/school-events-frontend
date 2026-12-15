@@ -8,7 +8,7 @@ type Row = Record<string, unknown>
 type Fixture = { database: string; environment: string; databaseUser: string; queueConnection: string; runId: string; schools: Record<string, { id: string; name: string }>; users: Record<string, { id: string; email: string }>; events: Record<string, string> }
 type Options = { body?: unknown; params?: Record<string, string>; query?: Record<string, string | number>; tenant?: boolean }
 type Request = (method: 'get' | 'post', path: string, options: Options) => Promise<{ data: unknown }>
-const active = process.env.FE010_ISOLATED === '1', origin = 'http://localhost:8001', dir = 'docs/fe010/evidence'
+const active = process.env.FE010_ISOLATED === '1', origin = 'http://localhost:8001', dir = 'test-results/fe010'
 const row = (value: unknown) => value as Row
 const id = (value: unknown) => String(row(value).id)
 const requests: Row[] = [], snapshots: Row[] = [], evidence: Row = { origin, completed: false, requests, snapshots, syntheticTestOnly: true }
@@ -25,7 +25,7 @@ function redact(value: unknown): unknown {
 }
 async function save(name: string, value: unknown) { await writeFile(`${dir}/${name}`, JSON.stringify(redact(value), null, 2)) }
 function php(script: string, env: Record<string, string> = {}) {
-  const args = ['compose', '-f', 'C:/Users/bross/WebstormProjects/school/docker-compose.yml', 'exec', '-T']
+  const args = ['compose', '-f', '../school/docker-compose.yml', 'exec', '-T']
   for (const [key, value] of Object.entries(env)) args.push('-e', `${key}=${value}`)
   args.push('app-test', 'php')
   const result = spawnSync('docker', args, { input: script.replace(/^\uFEFF/, ''), encoding: 'utf8', windowsHide: true, timeout: 60000 })
@@ -70,7 +70,7 @@ it.skipIf(!active)('FE010 isolated actual HTTP comparison, invitation, questionn
     const stateScript = await readFile('tests/backend/fe010-state.php', 'utf8')
     const inspect = (action = 'inspect', participant = '') => php(stateScript, { FE010_RUN_ID: fixture.runId, FE010_ACTION: action, FE010_PARTICIPANT: participant })
     evidence.contour = inspect()
-    const env = await readFile('C:/Users/bross/WebstormProjects/school/.env.testing', 'utf8')
+    const env = await readFile('../school/.env.testing', 'utf8')
     const key = env.match(/^APP_KEY=(.+)$/m)![1]!.trim().replace(/^['"]|['"]$/g, '')
     const password = createHmac('sha256', key).update(`FE010:${fixture.runId}`).digest('hex'); secrets.add(password); secrets.add(key)
     const sessions: Record<string, Session> = {}

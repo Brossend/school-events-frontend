@@ -1,6 +1,6 @@
 import type { operations } from './openapi'
 
-/** Actual controller payloads; see docs/fe010/pilot-contract.md for OpenAPI differences. */
+/** Actual controller payloads; see docs/api-integration.md for OpenAPI differences. */
 export interface PilotParticipant {
   id: string
   anonymous_code: string

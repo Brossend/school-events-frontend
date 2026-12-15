@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import crypto from 'node:crypto';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-const dir='docs/llm001-1/final-v152', origin='http://localhost:8001';
+const dir='test-results/review', origin='http://localhost:8001';
 if(process.env.LLM0011_LIVE!=='1')throw Error('Set LLM0011_LIVE=1 explicitly');
 const f=JSON.parse(await fs.readFile(dir+'/test-fixtures.json','utf8'));
 assert.equal(f.database,'school_events_test');assert.equal(f.databaseUser,'school_test_user');
